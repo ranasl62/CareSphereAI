@@ -540,6 +540,15 @@ export class ResultsComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
+  auditField(row: Record<string, unknown>, key: string): string {
+    const v = row[key];
+    return v == null ? '' : String(v);
+  }
+
+  auditRowKey(row: Record<string, unknown>, index: number): string {
+    return `${this.auditField(row, 'ts')}|${this.auditField(row, 'kind')}|${this.auditField(row, 'message')}|${index}`;
+  }
+
   rollbackRegistry(): void {
     if (!window.confirm('Rollback active model to previous registry backup?')) return;
     this.busy.set(true);

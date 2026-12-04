@@ -1013,22 +1013,26 @@ def test_researcher_routes_remaining(client, monkeypatch, wait_jobs_idle):
     from unittest.mock import AsyncMock, MagicMock
 
     wait_jobs_idle()
+    monkeypatch.setattr("api.researcher_routes.max_upload_bytes", lambda: 2048)
+
+    req = MagicMock()
+    req.headers = {}
 
     empty = MagicMock()
     empty.filename = ""
     empty.read = AsyncMock(return_value=b"x")
     with pytest.raises(HTTPException) as exc_empty:
-        asyncio.run(upload_dataset(empty, True))
+        asyncio.run(upload_dataset(req, empty, True))
     assert exc_empty.value.status_code == 400
 
     huge = MagicMock()
     huge.filename = "big.csv"
-    huge.read = AsyncMock(return_value=b"x" * (50 * 1024 * 1024 + 1))
+    huge.read = AsyncMock(return_value=b"x" * 4096)
     with pytest.raises(HTTPException) as exc_big:
-        asyncio.run(upload_dataset(huge, True))
+        asyncio.run(upload_dataset(req, huge, True))
     assert exc_big.value.status_code == 400
 
-    big = b"x" * (50 * 1024 * 1024 + 1)
+    big = b"x" * 4096
     r2 = client.post("/v1/datasets/upload", files={"file": ("big.csv", big, "text/csv")})
     assert r2.status_code in (400, 413)
 

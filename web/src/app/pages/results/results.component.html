@@ -268,12 +268,12 @@
             <tr><th>When</th><th>Kind</th><th>Actor</th><th>Message</th></tr>
           </thead>
           <tbody>
-            @for (e of dataOpsAudit(); track e['ts'] + e['kind'] + e['message']) {
+            @for (e of dataOpsAudit(); track auditRowKey(e, $index)) {
               <tr>
-                <td>{{ e['ts'] }}</td>
-                <td>{{ e['kind'] }}</td>
-                <td>{{ e['actor'] }}</td>
-                <td>{{ e['message'] }}</td>
+                <td>{{ auditField(e, 'ts') }}</td>
+                <td>{{ auditField(e, 'kind') }}</td>
+                <td>{{ auditField(e, 'actor') }}</td>
+                <td>{{ auditField(e, 'message') }}</td>
               </tr>
             }
           </tbody>

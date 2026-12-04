@@ -189,7 +189,10 @@ def fhir_bundle_to_longitudinal(
     if isinstance(bundle, list):
         resources = bundle
     elif isinstance(bundle, dict) and bundle.get("resourceType") == "Bundle":
-        resources = [e.get("resource") or e for e in bundle.get("entry") or []]
+        resources = [
+            (e.get("resource") or e) if isinstance(e, dict) else e
+            for e in bundle.get("entry") or []
+        ]
     elif isinstance(bundle, dict) and "resourceType" in bundle:
         resources = [bundle]
     else:
