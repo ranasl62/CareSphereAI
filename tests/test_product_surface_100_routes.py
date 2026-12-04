@@ -56,6 +56,7 @@ def test_jobs_busy_returns_409(client, monkeypatch):
         ("/v1/jobs/hpo", {**_train_body(path), "max_trials": 1}),
         ("/v1/jobs/leakage-audit", {"use_artifact": True}),
         ("/v1/jobs/shap", {}),
+        ("/v1/jobs/resilience-audit", {}),
     ):
         r = client.post(endpoint, json=body)
         assert r.status_code == 409, (endpoint, r.text)

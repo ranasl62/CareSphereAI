@@ -21,7 +21,7 @@ FROM nginx:1.27-alpine
 
 LABEL org.opencontainers.image.title="ehr-risk-web" \
       org.opencontainers.image.description="EHR Risk Framework Angular workbench (nginx)" \
-      org.opencontainers.image.source="https://github.com/ranasl62/ehr-chronic-disease-risk-prediction" \
+      org.opencontainers.image.source="https://github.com/ranasl62/ehr-risk-framework" \
       org.opencontainers.image.licenses="MIT"
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf

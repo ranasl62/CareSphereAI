@@ -62,9 +62,11 @@ def test_delete_dataset_symlink_and_regular_branches(tmp_path):
     if dot_link.exists():
         dot_link.unlink()
     dot_link.symlink_to(dot_target)
-    with pytest.raises(ValueError, match="protected"):
-        delete_dataset_file(str(dot_link.relative_to(PROJECT_ROOT)))
-    dot_link.unlink(missing_ok=True)
+    # Symlinks are removed without following; hidden targets must remain.
+    meta = delete_dataset_file(str(dot_link.relative_to(PROJECT_ROOT)))
+    assert meta.get("symlink_only") is True
+    assert not dot_link.exists()
+    assert dot_target.is_file()
     dot_target.unlink(missing_ok=True)
 
     with patch("api.data_io._is_under_deletable_root", side_effect=[True, False]):
@@ -133,6 +135,24 @@ def test_dataframe_json_list_and_sqlalchemy_missing(tmp_path, monkeypatch):
     with patch("builtins.__import__", fake_import):
         with pytest.raises(ValueError, match="sqlalchemy"):
             data_io.import_sql("SELECT 1", connection_url="sqlite:///x.db")
+
+    # Happy path (issue #16/#17): SQLAlchemy present → SELECT materializes a CSV upload.
+    db_path = tmp_path / "sql_happy.db"
+    from sqlalchemy import create_engine, text as sql_text
+
+    engine = create_engine(f"sqlite:///{db_path}")
+    with engine.begin() as conn:
+        conn.execute(sql_text("CREATE TABLE pts (patient_id INT, timestamp TEXT, label INT)"))
+        conn.execute(
+            sql_text("INSERT INTO pts VALUES (1, '2020-01-01', 0), (2, '2020-01-02', 1)")
+        )
+    meta = data_io.import_sql(
+        "SELECT patient_id, timestamp, label FROM pts",
+        connection_url=f"sqlite:///{db_path}",
+        name="sql_happy_import.csv",
+    )
+    assert meta["n_rows"] == 2
+    assert Path(PROJECT_ROOT / meta["path"]).is_file()
 
     csv = tmp_path / "empty_filter.csv"
     pd.DataFrame(
@@ -439,9 +459,12 @@ def test_delete_symlink_target_deletable_race():
         link.unlink()
     link.symlink_to(valid)
     try:
-        with patch("api.data_io._is_under_deletable_root", side_effect=[True, True, True, False]):
-            with pytest.raises(ValueError, match="under data/uploads"):
-                delete_dataset_file(str(link.relative_to(PROJECT_ROOT)))
+        # Symlink path never follows the target, so a later root-guard race cannot
+        # delete ``valid`` (issue #13 class of bug).
+        meta = delete_dataset_file(str(link.relative_to(PROJECT_ROOT)))
+        assert meta.get("symlink_only") is True
+        assert not link.exists()
+        assert valid.is_file()
     finally:
         link.unlink(missing_ok=True)
         valid.unlink(missing_ok=True)
@@ -504,8 +527,12 @@ def test_framework_absolute_path_and_config_errors(client, tmp_path, monkeypatch
         get_run_detail("../evil", True)
     assert exc2.value.status_code == 400
 
+    from unittest.mock import MagicMock
+
+    fake_req = MagicMock()
+    fake_req.headers = {}
     with pytest.raises(HTTPException) as exc3:
-        promote_run_route("../evil", True)
+        promote_run_route("../evil", fake_req, None, True)
     assert exc3.value.status_code == 400
 
     r5 = client.post("/v1/jobs/does_not_exist_xyz/cancel")
@@ -890,8 +917,11 @@ def test_delete_symlink_target_suffix_guard():
         link.unlink()
     link.symlink_to(target)
     try:
-        with pytest.raises(ValueError, match="Only .csv"):
-            delete_dataset_file(str(link.relative_to(PROJECT_ROOT)))
+        # Non-.csv targets are never followed; only the .csv-named symlink is removed.
+        meta = delete_dataset_file(str(link.relative_to(PROJECT_ROOT)))
+        assert meta.get("symlink_only") is True
+        assert not link.exists()
+        assert target.is_file()
     finally:
         link.unlink(missing_ok=True)
         target.unlink(missing_ok=True)
@@ -908,8 +938,10 @@ def test_delete_symlink_protected_target():
         link.unlink()
     link.symlink_to(hidden)
     try:
-        with pytest.raises(ValueError, match="protected"):
-            delete_dataset_file(str(link.relative_to(PROJECT_ROOT)))
+        meta = delete_dataset_file(str(link.relative_to(PROJECT_ROOT)))
+        assert meta.get("symlink_only") is True
+        assert not link.exists()
+        assert hidden.is_file()
     finally:
         link.unlink(missing_ok=True)
         hidden.unlink(missing_ok=True)

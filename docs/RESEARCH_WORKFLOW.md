@@ -25,10 +25,13 @@ Same artifacts as the manual pages below; prefer the wizard for a first full pas
 | 5. Leakage audit | **Train** / **Results** / wizard (`run_id`) | `POST /v1/jobs/leakage-audit` |
 | 6. SHAP | **Results** → Generate SHAP (`run_id`) | `POST /v1/jobs/shap` → `shap_summary.png` |
 | 7. External validate | **Results** / wizard | `POST /v1/jobs/external-validate` |
+| 7b. Multi-site (optional) | **Results** multi-site form | `POST /v1/jobs/external-validate-multi` |
+| 7c. Drift / PSI (optional) | **Results** → Run drift | `POST /v1/jobs/drift` |
 | 8. Analysis pack | **Analytics** KPIs + download | `GET /v1/reports/analysis-pack?path=` |
 | 9. Methods + ZIP | **Results** / wizard download | `GET /v1/reports/methods.md` · `download.zip` |
 | 10. Paper figures | **Analytics** → ROC/PR/calibration + PNG / Print | Curves in `evaluation_report.json`; `GET /v1/reports/curves` |
-| 11. Predict session | **Predict** → Export session JSON | Features + score for lab notebooks (not care) |
+| 11. Predict session | **Predict** → Export session JSON / cohort batch / from-events | `POST /v1/predict`, `/batch`, `/from-events` |
+| 12. Registry / audit | **Results** Registry + Data-ops audit | `GET /v1/registry` · `GET /v1/audit/data-ops` |
 
 **Curves & CIs.** After a **retrain**, hold-out ROC / PR / calibration points are stored under `evaluation_report.json` → `curves`, plotted on Analytics (Chart.js), and served by `GET /v1/reports/curves`. When the hold-out supports it, percentile bootstrap CIs for ROC/PR-AUC appear as `bootstrap_cis` / a quality note. Tiny or single-class hold-outs correctly report AUC as n/a.
 
@@ -51,6 +54,12 @@ curl -s -X POST localhost:8000/v1/jobs/leakage-audit -H 'Content-Type: applicati
 curl -s 'localhost:8000/v1/reports/analysis-pack?path=data/demo/ehr_data.csv' | jq .n_rows
 curl -s -X POST localhost:8000/v1/jobs/external-validate -H 'Content-Type: application/json' \
   -d '{"data_path":"data/demo/ehr_data.csv","run_id":"RUN_ID"}'
+curl -s -X POST localhost:8000/v1/jobs/external-validate-multi -H 'Content-Type: application/json' \
+  -d '{"sites":[{"site_id":"a","path":"data/demo/ehr_data.csv"},{"site_id":"b","path":"data/demo/ehr_data.csv"}],"freeze_schema":true}'
+curl -s -X POST localhost:8000/v1/predict/from-events -H 'Content-Type: application/json' \
+  -d '{"path":"data/demo/ehr_data.csv","write_csv":true}'
+curl -s 'localhost:8000/v1/registry' | jq .
+curl -s 'localhost:8000/v1/audit/data-ops?limit=10' | jq .
 curl -s 'localhost:8000/v1/reports/curves' | jq '.curves.roc.fpr | length'
 curl -s 'localhost:8000/v1/reports/thresholds' | jq .
 curl -s 'localhost:8000/v1/reports/download.zip?run_id=RUN_ID' -o results.zip
@@ -59,8 +68,8 @@ curl -s 'localhost:8000/v1/reports/download.zip?run_id=RUN_ID' -o results.zip
 ## Tests
 
 - `tests/test_research_complete_workflow.py` — sequential workflow (TestClient)
-- `tests/test_e2e_features.py` — live UI→API e2e (`@pytest.mark.e2e`)
+- `tests/test_e2e_features.py` — live UI→API e2e including real-use gaps (`@pytest.mark.e2e`)
 - `tests/test_eval_curves.py` / `tests/test_reports_curves.py` — curve payloads + API
 - `web/e2e` — optional Playwright smoke (`cd web && npm run e2e`)
 
-See also [`GAP_CLOSURES.md`](GAP_CLOSURES.md) · [`external_validation.md`](external_validation.md).
+See also [`REAL_USE_GAPS.md`](REAL_USE_GAPS.md) · [`GAP_CLOSURES.md`](GAP_CLOSURES.md) · [`external_validation.md`](external_validation.md).

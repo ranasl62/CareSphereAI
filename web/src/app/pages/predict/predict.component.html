@@ -20,6 +20,30 @@
   @if (schema(); as s) {
     <p class="muted">Model: {{ s.model_kind }} · calibrated={{ s.calibrated }} · {{ s.feature_columns.length }} features</p>
 
+    <section class="cohort" aria-label="Cohort scoring">
+      <h2>Cohort / batch scoring</h2>
+      <p class="muted">Score a feature CSV or build features from longitudinal events (research only).</p>
+      <label>Feature CSV path
+        <input type="text" [(ngModel)]="batchPath" name="batchPath" />
+      </label>
+      <button type="button" class="btn" [disabled]="cohortBusy()" (click)="runBatchPredict()">Score feature CSV</button>
+      <label>Events CSV path
+        <input type="text" [(ngModel)]="eventsPath" name="eventsPath" />
+      </label>
+      <button type="button" class="btn primary" [disabled]="cohortBusy()" (click)="runFromEvents()">
+        Events → features → score
+      </button>
+      @if (cohortResult(); as cr) {
+        <p class="ok">
+          n={{ cr['n_rows'] || cr['n_patients'] }}
+          @if (cr['scored_csv']) {
+            · wrote <code>{{ cr['scored_csv'] }}</code>
+          }
+        </p>
+        <pre class="mini">{{ cr['summary'] | json }}</pre>
+      }
+    </section>
+
     <div class="toolbar" data-tour="predict-form">
       <label>Filter features
         <input type="search" [(ngModel)]="featureQuery" name="fq" placeholder="glucose, w180d…" />

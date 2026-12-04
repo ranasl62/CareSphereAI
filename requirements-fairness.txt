@@ -1,0 +1,3 @@
+# Optional: pip install -r requirements-fairness.txt
+-r requirements.txt
+fairlearn>=0.10

@@ -1,7 +1,7 @@
 # EHR Risk Framework — Web workbench image
 
 **Image:** [`ranasl62/ehr-risk-web`](https://hub.docker.com/r/ranasl62/ehr-risk-web)  
-**Source:** [github.com/ranasl62/ehr-chronic-disease-risk-prediction](https://github.com/ranasl62/ehr-chronic-disease-risk-prediction)  
+**Source:** [github.com/ranasl62/ehr-risk-framework](https://github.com/ranasl62/ehr-risk-framework)  
 **Docs:** [ehr.larucare.com](https://ehr.larucare.com/) · [Docker images page](https://ehr.larucare.com/docker-images)  
 **DOI:** [10.5281/zenodo.21448693](https://doi.org/10.5281/zenodo.21448693)
 
@@ -26,8 +26,8 @@ docker pull ranasl62/ehr-risk-api:latest
 ## Quick run (Compose)
 
 ```bash
-git clone https://github.com/ranasl62/ehr-chronic-disease-risk-prediction.git
-cd ehr-chronic-disease-risk-prediction
+git clone https://github.com/ranasl62/ehr-risk-framework.git
+cd ehr-risk-framework
 docker compose -f docker-compose.yml -f docker-compose.publish.yml pull
 docker compose -f docker-compose.yml -f docker-compose.publish.yml up
 ```
@@ -43,7 +43,7 @@ Override: `IMAGE_WEB=ranasl62/ehr-risk-web:latest` in `.env`.
 
 ## Links
 
-- Installation: https://github.com/ranasl62/ehr-chronic-disease-risk-prediction/blob/main/INSTALLATION.md  
+- Installation: https://github.com/ranasl62/ehr-risk-framework/blob/main/INSTALLATION.md  
 - Quickstart: https://ehr.larucare.com/quickstart  
 - Workbench tour: https://ehr.larucare.com/workbench  
 - Support: support@larucare.com  

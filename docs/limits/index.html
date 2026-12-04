@@ -28,7 +28,7 @@
         <li>Not for diagnosis, treatment, or triage without institutional governance</li>
         <li>No FDA/CE claim — outputs are research probabilities only</li>
         <li>You own PHI, IRB, DUA, and PhysioNet credentialing</li>
-        <li>Local API is unsafe on public networks without <code>API_KEY</code></li>
+        <li>Local API is unsafe on public networks without <code>API_KEY</code> (operator) / optional <code>API_KEY_READONLY</code> (viewer); set <code>EHR_REQUIRE_API_KEY=1</code> on shared hosts</li>
       </ul>
     </section>
 
@@ -61,9 +61,9 @@
     <section class="section">
       <h2>Platform</h2>
       <ul>
-        <li>Single-host research workbench — one heavy job at a time</li>
-        <li>Filesystem experiment runs — not a full MLflow/W&amp;B replacement</li>
-        <li>Upload size default ~50MB; SQL import is read-only <code>SELECT</code></li>
+        <li>Single-host research workbench — job queue with heavy-kind serialization (<code>JOB_MAX_WORKERS</code> / <code>JOB_QUEUE_LIMIT</code>)</li>
+        <li>Filesystem experiment runs + registry checksum/rollback — not a full MLflow/W&amp;B replacement</li>
+        <li>Upload size default ~512MB (<code>MAX_UPLOAD_BYTES</code>); large files: Datasets → Server path / <code>POST /v1/datasets/from-path</code>; SQL import is read-only <code>SELECT</code></li>
       </ul>
     </section>
 
@@ -74,11 +74,11 @@
         <h3>Full model card</h3>
         <p class="muted">Intended use, training data notes, metrics, and ethical considerations live in the repository.</p>
         <p>
-          <a href="https://github.com/ranasl62/ehr-chronic-disease-risk-prediction/blob/main/docs/model_card.md">docs/model_card.md</a>
+          <a href="https://github.com/ranasl62/ehr-risk-framework/blob/main/docs/model_card.md">docs/model_card.md</a>
           ·
-          <a href="https://github.com/ranasl62/ehr-chronic-disease-risk-prediction/blob/main/LIMITATIONS.md">LIMITATIONS.md</a>
+          <a href="https://github.com/ranasl62/ehr-risk-framework/blob/main/LIMITATIONS.md">LIMITATIONS.md</a>
           ·
-          <a href="https://github.com/ranasl62/ehr-chronic-disease-risk-prediction/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>
+          <a href="https://github.com/ranasl62/ehr-risk-framework/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>
         </p>
       </div>
     </section>

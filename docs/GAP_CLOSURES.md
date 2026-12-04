@@ -30,12 +30,24 @@ Shipped in this pass vs intentionally deferred. Framing: research / education on
 | Predict session export | Predict page → Export session JSON (features + score; research only) |
 | Playwright smoke | Optional `web/e2e` (`npm run e2e` with UI up) |
 
-## Deferred
+## Real-use pass (G1–G15) — also in UI
 
-| Item | Why |
-|------|-----|
-| Full Optuna / AutoML | Out of scope; light grid only |
+| Area | What |
+|------|------|
+| Batch / events score | Predict page cohort scoring (`/v1/predict/batch`, `/v1/predict/from-events`) |
+| Drift PSI | Results “Run drift” + report (`/v1/jobs/drift`) |
+| Server-path import | Datasets “Server path” tab (`/v1/datasets/from-path`) |
+| Registry rollback | Results Registry panel (`/v1/registry`, `/v1/registry/rollback`) |
+| Multi-site external val | Results multi-site JSON form (`/v1/jobs/external-validate-multi`) |
+| Lab auth roles | `API_KEY` operator + `API_KEY_READONLY` viewer |
+| Data-ops audit | `GET /v1/audit/data-ops` |
+
+## Closed out of scope (G16–G20)
+
+| Item | Mitigation |
+|------|------------|
+| Full Optuna / AutoML | Light HPO grid only |
 | Hard-kill of running sklearn fits | Best-effort cancel flag only |
-| LSTM / Transformers path | Explicit non-goal (`LIMITATIONS.md`) |
-| Clinical decision thresholds | Research operating points only |
-| Multi-tenant auth / SaaS | Local optional `API_KEY` only |
+| LSTM / Transformers path | Explicit non-goal (`LIMITATIONS.md`); unsupported in Train |
+| Clinical decision thresholds | Research operating points only (not CDS) |
+| Multi-tenant auth / SaaS | Operator + read-only API keys; not multi-tenant SaaS |

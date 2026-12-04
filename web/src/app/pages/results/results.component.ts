@@ -69,6 +69,17 @@ export class ResultsComponent implements OnInit, AfterViewInit, OnDestroy {
   runs = signal<RunSummary[]>([]);
   selectedRun = signal<RunDetail | null>(null);
   fairness = signal<FairnessReport | null>(null);
+  driftReport = signal<Record<string, unknown> | null>(null);
+  registry = signal<Record<string, unknown> | null>(null);
+  multiSiteSummary = signal<Record<string, unknown> | null>(null);
+  dataOpsAudit = signal<Record<string, unknown>[]>([]);
+  fairnessRequireGroups = false;
+  driftRefPath = 'data/demo/ehr_data.csv';
+  driftCurPath = 'data/demo/ehr_data.csv';
+  multiSiteJson = `[
+  {"site_id": "site_a", "path": "data/demo/ehr_data.csv"},
+  {"site_id": "site_b", "path": "data/demo/ehr_data.csv"}
+]`;
   thresholds = signal<ThresholdReport | null>(null);
   compareRunIds: string[] = [];
   error = signal<string | null>(null);
@@ -449,8 +460,112 @@ export class ResultsComponent implements OnInit, AfterViewInit, OnDestroy {
     );
   }
 
+  runMultiSiteValidate(): void {
+    let sites: { site_id: string; path: string }[] = [];
+    try {
+      const parsed = JSON.parse(this.multiSiteJson);
+      if (!Array.isArray(parsed)) throw new Error('sites must be a JSON array');
+      sites = parsed;
+    } catch (e) {
+      this.error.set(`Invalid sites JSON: ${e instanceof Error ? e.message : String(e)}`);
+      return;
+    }
+    const runId = this.selectedRun()?.run_id;
+    this.startJob(() =>
+      this.api.externalValidateMulti({
+        sites,
+        data_format: this.extValFormat,
+        run_id: runId || null,
+        freeze_schema: true,
+      })
+    );
+    // Refresh report after job finishes via existing startJob → reload path
+    setTimeout(() => this.loadMultiSiteReport(), 2500);
+  }
+
+  loadMultiSiteReport(): void {
+    this.api.multiSiteValidationReport().subscribe({
+      next: (r) => {
+        if (r && r['present'] !== false) this.multiSiteSummary.set(r);
+      },
+      error: () => undefined,
+    });
+  }
+
+  runDrift(): void {
+    this.startJob(() =>
+      this.api.drift({
+        reference_path: this.driftRefPath,
+        current_path: this.driftCurPath,
+        include_feature_psi: true,
+      })
+    );
+    setTimeout(() => this.loadDriftReport(), 1500);
+  }
+
+  loadDriftReport(): void {
+    this.api.driftReport().subscribe({
+      next: (r) => {
+        if (r && r['present'] !== false) this.driftReport.set(r);
+      },
+      error: () => undefined,
+    });
+  }
+
+  loadRegistry(): void {
+    this.busy.set(true);
+    this.api.registry().subscribe({
+      next: (r) => {
+        this.busy.set(false);
+        this.registry.set(r);
+      },
+      error: (e) => {
+        this.busy.set(false);
+        this.error.set(this.fmtErr(e));
+      },
+    });
+  }
+
+  loadDataOpsAudit(): void {
+    this.busy.set(true);
+    this.api.dataOpsAudit(40).subscribe({
+      next: (r) => {
+        this.busy.set(false);
+        this.dataOpsAudit.set([...(r.entries || [])].reverse());
+      },
+      error: (e) => {
+        this.busy.set(false);
+        this.error.set(this.fmtErr(e));
+      },
+    });
+  }
+
+  rollbackRegistry(): void {
+    if (!window.confirm('Rollback active model to previous registry backup?')) return;
+    this.busy.set(true);
+    this.api.registryRollback().subscribe({
+      next: (r) => {
+        this.busy.set(false);
+        this.registry.set(null);
+        this.loadRegistry();
+        this.error.set(null);
+        this.reload();
+        void r;
+      },
+      error: (e) => {
+        this.busy.set(false);
+        this.error.set(this.fmtErr(e));
+      },
+    });
+  }
+
   runFairness(): void {
-    this.startJob(() => this.api.fairness({ group_column: 'age_band' }));
+    this.startJob(() =>
+      this.api.fairness({
+        group_column: 'age_band',
+        require_groups: this.fairnessRequireGroups,
+      })
+    );
   }
 
   loadThresholds(): void {

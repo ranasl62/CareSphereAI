@@ -17,7 +17,7 @@ jobs:
       - name: Install
         run: |
           pip install -r requirements.txt
-          pip install -e .
+          pip install -e ".[sql,fairness]"
       - name: Import check
         run: PYTHONPATH=. python -c "import api.main; import training.train; import explainability.explanation"
       - name: Train demo model (patient-level split)
@@ -44,3 +44,38 @@ jobs:
       - name: Unit smoke (longitudinal merge)
         run: |
           PYTHONPATH=. python -c "import pandas as pd; from feature_engineering.multi_window import merge_multi_window_features; df=pd.read_csv('data/raw/ehr_data.csv'); df['timestamp']=pd.to_datetime(df['timestamp']); m=merge_multi_window_features(df, (7,30)); assert 'w7d_glucose' in m.columns"
+      - name: Resilience CLI smoke
+        run: |
+          PYTHONPATH=. python -m openhealth.cli resilience --artifact model.pkl --n-repeats 2 --out reports/resilience_report.json
+          test -f reports/resilience_report.json
+
+  e2e:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: |
+          pip install -r requirements.txt
+          pip install -e ".[sql,fairness]"
+      - name: Train model for API
+        run: PYTHONPATH=. python -m training.train --format longitudinal --data data/raw/ehr_data.csv --model logreg --split-by-patient
+      - name: Start API
+        run: |
+          PYTHONPATH=. uvicorn api.main:app --host 127.0.0.1 --port 8000 &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:8000/health && break
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:8000/health
+      - name: Pytest E2E (API)
+        env:
+          EHR_API_BASE: http://127.0.0.1:8000
+        run: |
+          PYTHONPATH=. pytest tests/test_e2e_features.py -m e2e -q --tb=short -p no:cov
+      - name: Stop API
+        if: always()
+        run: pkill -f "uvicorn api.main:app" || true

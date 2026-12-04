@@ -1,3 +1,5 @@
+"""Setuptools entry (delegates metadata to pyproject.toml when present)."""
+
 from pathlib import Path
 
 from setuptools import find_packages, setup
@@ -7,7 +9,7 @@ _req = (_ROOT / "requirements.txt").read_text(encoding="utf-8")
 _install_requires = [
     line.strip()
     for line in _req.splitlines()
-    if line.strip() and not line.startswith("#")
+    if line.strip() and not line.startswith("#") and not line.startswith("-")
 ]
 _readme = (_ROOT / "README.md").read_text(encoding="utf-8")
 
@@ -19,22 +21,26 @@ setup(
     long_description_content_type="text/markdown",
     author="Md Rana Hossain",
     author_email="support@larucare.com",
-    url="https://github.com/ranasl62/ehr-chronic-disease-risk-prediction",
+    url="https://github.com/ranasl62/ehr-risk-framework",
     project_urls={
-        "Source": "https://github.com/ranasl62/ehr-chronic-disease-risk-prediction",
-        "Issues": "https://github.com/ranasl62/ehr-chronic-disease-risk-prediction/issues",
-        "Documentation": "https://github.com/ranasl62/ehr-chronic-disease-risk-prediction#readme",
-        "Why": "https://github.com/ranasl62/ehr-chronic-disease-risk-prediction/blob/main/WHY_THIS_FRAMEWORK.md",
-        "Limitations": "https://github.com/ranasl62/ehr-chronic-disease-risk-prediction/blob/main/LIMITATIONS.md",
-        "Feedback": "https://github.com/ranasl62/ehr-chronic-disease-risk-prediction/blob/main/docs/HOW_IT_HELPS.md",
+        "Source": "https://github.com/ranasl62/ehr-risk-framework",
+        "Issues": "https://github.com/ranasl62/ehr-risk-framework/issues",
+        "Documentation": "https://ehr.larucare.com/",
+        "Why": "https://github.com/ranasl62/ehr-risk-framework/blob/main/WHY_THIS_FRAMEWORK.md",
+        "Limitations": "https://github.com/ranasl62/ehr-risk-framework/blob/main/LIMITATIONS.md",
+        "Security": "https://github.com/ranasl62/ehr-risk-framework/blob/main/SECURITY.md",
     },
     license="MIT",
     license_files=["LICENSE"],
-    packages=find_packages(
-        exclude=["notebooks", "data", "tests"],
-    ),
+    packages=find_packages(exclude=["notebooks", "data", "tests", "web", "docs", "research-paper"]),
     python_requires=">=3.10",
     install_requires=_install_requires,
+    extras_require={
+        "fairness": ["fairlearn>=0.10"],
+        # SQLAlchemy is also a core install_requires; extras keep older docs working.
+        "sql": ["SQLAlchemy>=2.0"],
+        "lightgbm": ["lightgbm>=4.0"],
+    },
     entry_points={
         "console_scripts": [
             "ehr-ai=openhealth.cli:main",
@@ -43,11 +49,11 @@ setup(
     keywords=[
         "ehr",
         "electronic-health-records",
-        "chronic-disease",
         "calibration",
         "shap",
         "temporal-leakage",
         "clinical-ml",
+        "fairness",
         "openhealth",
     ],
     classifiers=[

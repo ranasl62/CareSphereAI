@@ -1,0 +1,84 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ehr-risk-framework"
+version = "1.0.0"
+description = "Leakage-aware, calibrated, explainable EHR risk prediction research framework"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Md Rana Hossain", email = "support@larucare.com" }]
+keywords = [
+  "ehr",
+  "calibration",
+  "shap",
+  "temporal-leakage",
+  "clinical-ml",
+  "fairness",
+  "openhealth",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
+dependencies = [
+  "pandas>=2.0,<3",
+  "numpy>=1.24,<3",
+  "scikit-learn>=1.3,<2",
+  "xgboost>=1.7,<3",
+  "fastapi>=0.110",
+  "uvicorn>=0.27",
+  "python-multipart>=0.0.9",
+  "shap>=0.44",
+  "matplotlib>=3.7",
+  "seaborn>=0.13",
+  "joblib>=1.3",
+  "pydantic>=2.13.4",
+  "requests>=2.31",
+  "pytest>=7.4",
+  "pytest-cov>=4.1",
+  "httpx>=0.27",
+  "openpyxl>=3.1.0",
+  "PyYAML>=6.0",
+  "SQLAlchemy>=2.0",
+]
+
+[project.optional-dependencies]
+fairness = ["fairlearn>=0.10"]
+sql = ["SQLAlchemy>=2.0"]
+lightgbm = ["lightgbm>=4.0"]
+security = []  # resilience tools use core deps only
+all = ["ehr-risk-framework[fairness,sql,lightgbm]"]
+
+[project.urls]
+Homepage = "https://ehr.larucare.com/"
+Documentation = "https://ehr.larucare.com/"
+Repository = "https://github.com/ranasl62/ehr-risk-framework"
+Issues = "https://github.com/ranasl62/ehr-risk-framework/issues"
+DOI = "https://doi.org/10.5281/zenodo.21448693"
+
+[project.scripts]
+ehr-ai = "openhealth.cli:main"
+
+[tool.setuptools.packages.find]
+exclude = ["notebooks*", "data*", "tests*", "web*", "docs*", "research-paper*"]
+
+[tool.pytest.ini_options]
+markers = [
+  "e2e: end-to-end tests against a live API (set EHR_API_BASE)",
+]
+addopts = [
+  "--cov=api",
+  "--cov=openhealth",
+  "--cov-report=term-missing:skip-covered",
+  "--cov-report=json:coverage-api.json",
+  "--cov-fail-under=100",
+]

@@ -50,8 +50,8 @@ docker compose version</code></pre>
     <section class="section">
       <h2>3. Get and run the project</h2>
       <p>Download the source code, enter its folder, then build and start the stack:</p>
-<pre><code>git clone https://github.com/ranasl62/ehr-chronic-disease-risk-prediction.git
-cd ehr-chronic-disease-risk-prediction
+<pre><code>git clone https://github.com/ranasl62/ehr-risk-framework.git
+cd ehr-risk-framework
 docker compose up --build</code></pre>
       <p>Leave this terminal open while the stack runs. The first start can take longer because Docker downloads base images and builds the project. When the services are ready, open:</p>
       <ul>
@@ -64,8 +64,8 @@ docker compose up --build</code></pre>
     <section class="section">
       <h2>Use published images instead</h2>
       <p>If you do not need a local build, Compose can pull the public API and web images from Docker Hub. You still clone the repository because Compose keeps your data and reports in that folder.</p>
-<pre><code>git clone https://github.com/ranasl62/ehr-chronic-disease-risk-prediction.git
-cd ehr-chronic-disease-risk-prediction
+<pre><code>git clone https://github.com/ranasl62/ehr-risk-framework.git
+cd ehr-risk-framework
 docker compose -f docker-compose.yml -f docker-compose.publish.yml pull
 docker compose -f docker-compose.yml -f docker-compose.publish.yml up</code></pre>
       <p class="muted">See <a href="/docker-images">Docker Hub images</a> for image tags and pinning a release. See <a href="/quickstart">Quickstart</a> for the first training workflow.</p>

@@ -227,3 +227,154 @@ def test_e2e_shap_job_optional(api: httpx.Client) -> None:
     img = api.get("/v1/reports/file/shap_summary.png")
     assert img.status_code == 200
     assert len(img.content) > 100
+
+
+def test_e2e_fairness_and_resilience_jobs(api: httpx.Client) -> None:
+    """Fairness + research-only resilience audit after a trained model exists."""
+    _wait_jobs_idle(api)
+    # Ensure a model is available
+    train = api.post(
+        "/v1/jobs/train",
+        json={
+            "data_path": DEMO_PATH,
+            "data_format": DEMO_FORMAT,
+            "model_kind": "logreg",
+            "promote": True,
+            "calibrate": False,
+            "windows_days": [180],
+        },
+    )
+    if train.status_code == 409:
+        pytest.skip("train busy")
+    assert train.status_code == 200, train.text
+    train_st = _wait_job(api, train.json()["id"])
+    _wait_jobs_idle(api)
+    assert train_st["status"] == "succeeded", train_st
+
+    fair = api.post("/v1/jobs/fairness", json={})
+    assert fair.status_code == 200, fair.text
+    fair_st = _wait_job(api, fair.json()["id"])
+    _wait_jobs_idle(api)
+    assert fair_st["status"] == "succeeded", fair_st
+    fr = api.get("/v1/reports/fairness")
+    assert fr.status_code == 200
+
+    res = api.post("/v1/jobs/resilience-audit", json={"n_repeats": 2})
+    assert res.status_code == 200, res.text
+    res_st = _wait_job(api, res.json()["id"], max_wait_s=180.0)
+    _wait_jobs_idle(api)
+    assert res_st["status"] == "succeeded", res_st
+    rr = api.get("/v1/reports/resilience")
+    assert rr.status_code == 200
+    body = rr.json()
+    assert body.get("present") is True
+    assert body.get("research_only") is True
+    assert body.get("not_a_security_product") is True
+    assert "tabular_stress" in body or "membership_probe" in body
+
+
+def test_e2e_real_use_gaps_paths(api: httpx.Client) -> None:
+    """G4–G15 surfaces: from-path, from-events, drift, multi-site, registry, audit."""
+    # Protect teaching fixture
+    denied = api.delete("/v1/datasets", params={"path": DEMO_PATH})
+    assert denied.status_code == 400, denied.text
+
+    # Server-path register (copy demo into uploads under a disposable name)
+    from_path = api.post(
+        "/v1/datasets/from-path",
+        json={
+            "path": DEMO_PATH,
+            "copy_to_uploads": True,
+            "name": "e2e_from_path_demo.csv",
+        },
+    )
+    assert from_path.status_code == 200, from_path.text
+    registered = from_path.json().get("path")
+    assert registered and "uploads" in registered
+
+    # Need a trained model for scoring / drift / multi-site
+    ready = api.get("/v1/ready")
+    if ready.status_code != 200 or not ready.json().get("ready"):
+        _wait_jobs_idle(api)
+        train = api.post(
+            "/v1/jobs/train",
+            json={
+                "data_path": DEMO_PATH,
+                "data_format": DEMO_FORMAT,
+                "model_kind": "logreg",
+                "promote": True,
+                "calibrate": False,
+                "windows_days": [7, 30, 180],
+            },
+        )
+        if train.status_code == 409:
+            pytest.skip("train busy")
+        assert train.status_code == 200, train.text
+        train_st = _wait_job(api, train.json()["id"])
+        _wait_jobs_idle(api)
+        assert train_st["status"] == "succeeded", train_st
+
+    events = api.post(
+        "/v1/predict/from-events",
+        json={"path": DEMO_PATH, "write_csv": True},
+    )
+    assert events.status_code == 200, events.text
+    assert events.json().get("n_patients", 0) >= 1
+    scored_csv = events.json().get("scored_csv")
+    assert scored_csv
+
+    _wait_jobs_idle(api)
+    # Drift on scored probabilities (from-events output), not raw event rows.
+    drift = api.post(
+        "/v1/jobs/drift",
+        json={
+            "reference_path": scored_csv,
+            "current_path": scored_csv,
+            "include_feature_psi": False,
+            "score_column": "risk_probability",
+        },
+    )
+    if drift.status_code == 409:
+        pytest.skip("drift queue full")
+    assert drift.status_code == 200, drift.text
+    drift_st = _wait_job(api, drift.json()["id"])
+    _wait_jobs_idle(api)
+    assert drift_st["status"] == "succeeded", drift_st
+    dr = api.get("/v1/reports/drift")
+    assert dr.status_code == 200
+    assert dr.json().get("present") is True
+
+    _wait_jobs_idle(api)
+    multi = api.post(
+        "/v1/jobs/external-validate-multi",
+        json={
+            "sites": [
+                {"site_id": "e2e_a", "path": DEMO_PATH},
+                {"site_id": "e2e_b", "path": DEMO_PATH},
+            ],
+            "data_format": DEMO_FORMAT,
+            "freeze_schema": True,
+        },
+    )
+    if multi.status_code == 409:
+        pytest.skip("multi-site queue full")
+    assert multi.status_code == 200, multi.text
+    multi_st = _wait_job(api, multi.json()["id"], max_wait_s=180.0)
+    _wait_jobs_idle(api)
+    assert multi_st["status"] == "succeeded", multi_st
+    ms = api.get("/v1/reports/multi-site-validation")
+    assert ms.status_code == 200
+    assert ms.json().get("present") is True
+    assert ms.json().get("n_sites_ok", 0) >= 1
+
+    reg = api.get("/v1/registry")
+    assert reg.status_code == 200
+    assert "model_file_present" in reg.json() or "live_sha256" in reg.json()
+
+    audit = api.get("/v1/audit/data-ops", params={"limit": 20})
+    assert audit.status_code == 200
+    assert "entries" in audit.json()
+
+    # Cleanup disposable upload (not a protected demo name)
+    if registered:
+        api.delete("/v1/datasets", params={"path": registered})

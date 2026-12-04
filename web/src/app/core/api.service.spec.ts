@@ -356,4 +356,53 @@ describe('ApiService (UI → backend contract)', () => {
       curves: { roc: { fpr: [0, 1], tpr: [0, 1] }, pr: {}, calibration: {}, notes: [] },
     });
   });
+
+  it('covers real-use gap endpoints (from-path, drift, registry, multi-site, batch)', () => {
+    api.registerFromPath({ path: 'data/uploads/x.csv', copy_to_uploads: true }).subscribe();
+    http.expectOne('/v1/datasets/from-path').flush({ path: 'data/uploads/x.csv' });
+
+    api.drift({ reference_path: 'a.csv', current_path: 'b.csv' }).subscribe();
+    http.expectOne('/v1/jobs/drift').flush({
+      id: 'd1',
+      kind: 'drift',
+      status: 'queued',
+      message: '',
+      result: {},
+      log_tail: [],
+    });
+
+    api.driftReport().subscribe();
+    http.expectOne('/v1/reports/drift').flush({ present: true, score_psi: 0.01 });
+
+    api.registry().subscribe();
+    http.expectOne('/v1/registry').flush({ can_rollback: false });
+
+    api.registryRollback().subscribe();
+    http.expectOne('/v1/registry/rollback').flush({ restored_from: 'reports/registry/x.pkl' });
+
+    api
+      .externalValidateMulti({
+        sites: [{ site_id: 'A', path: 'data/demo/ehr_data.csv' }],
+      })
+      .subscribe();
+    http.expectOne('/v1/jobs/external-validate-multi').flush({
+      id: 'm1',
+      kind: 'external_validate_multi',
+      status: 'queued',
+      message: '',
+      result: {},
+      log_tail: [],
+    });
+
+    api.predictBatch({ path: 'data/uploads/f.csv' }).subscribe();
+    http.expectOne('/v1/predict/batch').flush({ n_rows: 1 });
+
+    api.predictFromEvents({ path: 'data/demo/ehr_data.csv' }).subscribe();
+    http.expectOne('/v1/predict/from-events').flush({ n_patients: 1 });
+
+    api.dataOpsAudit(10).subscribe();
+    const audit = http.expectOne((r) => r.url === '/v1/audit/data-ops');
+    expect(audit.request.params.get('limit')).toBe('10');
+    audit.flush({ entries: [], path: 'reports/data_ops_audit.jsonl' });
+  });
 });

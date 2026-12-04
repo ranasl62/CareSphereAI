@@ -11,18 +11,21 @@ from pydantic import BaseModel, Field, field_validator
 from starlette.middleware.cors import CORSMiddleware
 
 from explainability.explanation import build_patient_explanation
-from inference.predict import load_artifact, predict_row
+from inference.from_events import predict_from_events
+from inference.predict import load_artifact, predict_dataframe, predict_row
 from inference.validation import validate_feature_dict
-from utils.config import MODEL_PATH
+from utils.config import MODEL_PATH, PROJECT_ROOT
 from utils.eval_report import evaluation_aligned_with_manifest, load_evaluation_report_safe
 from utils.json_safe import json_safe
 
 from api.cors_config import parse_cors_origins
+from api.data_io import max_upload_bytes
 from api.middleware import RequestContextMiddleware, configure_api_logging
 from api.production_middleware import BodySizeLimitMiddleware, RateLimitMiddleware
 from api.researcher_routes import router as researcher_router
 from api.framework_routes import router as framework_router
 from api.security import require_api_key_if_configured
+from openhealth import __version__ as OPENHEALTH_VERSION
 
 log = logging.getLogger("ehr_api")
 
@@ -42,7 +45,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="EHR Chronic Disease Risk API",
-    version="0.7.0",
+    version=OPENHEALTH_VERSION,
     description="Inference + researcher workbench (train/audit/shap jobs). For research and education only.",
     lifespan=lifespan,
 )
@@ -59,7 +62,9 @@ app.add_middleware(
 
 app.add_middleware(RequestContextMiddleware)
 
-_max_body = int(os.environ.get("MAX_BODY_BYTES", "52428800"))  # 50MB for CSV upload
+# Default 512 MiB so longitudinal extracts fit; override with MAX_BODY_BYTES / MAX_UPLOAD_BYTES.
+# For files already on the server, prefer POST /v1/datasets/from-path (no HTTP body).
+_max_body = int(os.environ.get("MAX_BODY_BYTES") or max_upload_bytes())
 _rpm = int(os.environ.get("RATE_LIMIT_PER_MINUTE", "0"))
 if _rpm > 0:
     app.add_middleware(RateLimitMiddleware, per_minute=_rpm)
@@ -95,6 +100,31 @@ class PredictFeaturesBody(FeaturesDict):
     """Prediction request with optional patient-level explanation (default on)."""
 
     include_explanation: bool = True
+
+
+class PredictBatchBody(BaseModel):
+    """Score a tabular CSV already under the project (uploads / demo / raw)."""
+
+    path: str = Field(..., description="Project-relative path to a feature CSV")
+    id_column: str | None = "patient_id"
+    max_rows: int = Field(default=50_000, ge=1, le=200_000)
+    write_csv: bool = Field(
+        default=True,
+        description="When true, write scored CSV under reports/batch_scores/",
+    )
+
+
+class PredictFromEventsBody(BaseModel):
+    """Score a longitudinal event CSV using the active model's feature recipe."""
+
+    path: str = Field(..., description="Project-relative longitudinal events CSV")
+    max_rows: int = Field(default=50_000, ge=1, le=200_000)
+    write_csv: bool = True
+    windows_days: list[int] | None = None
+    window_days: int | None = None
+    index_strategy: str | None = None
+    index_time_col: str | None = None
+    feature_inclusive: bool | None = None
 
 
 @lru_cache(maxsize=1)
@@ -281,6 +311,120 @@ def predict_v1(
     if body.include_explanation:
         resp["explanation"] = build_patient_explanation(artifact, body.features)
     return resp
+
+
+@app.post("/v1/predict/batch")
+def predict_batch(
+    body: PredictBatchBody,
+    _: bool = AuthDep,
+    artifact: dict[str, Any] = ArtifactDep,
+):
+    """Score a feature CSV aligned to the active model (real-use cohort path)."""
+    import pandas as pd
+
+    p = Path(body.path)
+    if not p.is_absolute():
+        p = (PROJECT_ROOT / p).resolve()
+    else:
+        p = p.resolve()
+    try:
+        p.relative_to(PROJECT_ROOT.resolve())
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail="path must be under project root") from e
+    if not p.is_file():
+        raise HTTPException(status_code=404, detail=f"file not found: {body.path}")
+    try:
+        df = pd.read_csv(p)
+        out = predict_dataframe(
+            df,
+            artifact,
+            id_column=body.id_column,
+            max_rows=body.max_rows,
+        )
+    except (ValueError, TypeError) as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+    result: dict[str, Any] = {
+        "source_path": str(p.relative_to(PROJECT_ROOT)),
+        "n_rows": out["n_rows"],
+        "summary": out["summary"],
+        "feature_columns": out["feature_columns"],
+        "rows": out["rows"] if out["n_rows"] <= 500 else out["rows"][:500],
+        "rows_truncated": out["n_rows"] > 500,
+    }
+    if body.write_csv:
+        out_dir = PROJECT_ROOT / "reports" / "batch_scores"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        scored = pd.DataFrame(out["rows"])
+        out_path = out_dir / f"{p.stem}_scored.csv"
+        scored.to_csv(out_path, index=False)
+        result["scored_csv"] = str(out_path.relative_to(PROJECT_ROOT))
+    return json_safe(result)
+
+
+@app.post("/v1/predict/from-events")
+def predict_from_events_route(
+    body: PredictFromEventsBody,
+    _: bool = AuthDep,
+    artifact: dict[str, Any] = ArtifactDep,
+):
+    """Longitudinal events → feature build (artifact FE meta) → cohort scores."""
+    import pandas as pd
+
+    p = Path(body.path)
+    if not p.is_absolute():
+        p = (PROJECT_ROOT / p).resolve()
+    else:
+        p = p.resolve()
+    try:
+        p.relative_to(PROJECT_ROOT.resolve())
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail="path must be under project root") from e
+    if not p.is_file():
+        raise HTTPException(status_code=404, detail=f"file not found: {body.path}")
+
+    overrides: dict[str, Any] = {}
+    if body.windows_days is not None:
+        overrides["windows_days"] = tuple(body.windows_days)
+    if body.window_days is not None:
+        overrides["window_days"] = body.window_days
+    if body.index_strategy is not None:
+        overrides["index_strategy"] = body.index_strategy
+    if body.index_time_col is not None:
+        overrides["index_time_col"] = body.index_time_col
+    if body.feature_inclusive is not None:
+        overrides["feature_inclusive"] = body.feature_inclusive
+
+    try:
+        df = pd.read_csv(p)
+        out = predict_from_events(
+            df,
+            artifact,
+            max_rows=body.max_rows,
+            fe_overrides=overrides or None,
+        )
+    except (ValueError, TypeError, KeyError) as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+    result: dict[str, Any] = {
+        "source_path": str(p.relative_to(PROJECT_ROOT)),
+        "n_event_rows": out["n_event_rows"],
+        "n_patients": out["n_patients"],
+        "n_rows": out["n_rows"],
+        "summary": out["summary"],
+        "feature_columns": out["feature_columns"],
+        "feature_engineering_used": out["feature_engineering_used"],
+        "rows": out["rows"] if out["n_rows"] <= 500 else out["rows"][:500],
+        "rows_truncated": out["n_rows"] > 500,
+    }
+    if body.write_csv:
+        out_dir = PROJECT_ROOT / "reports" / "batch_scores"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        scored = pd.DataFrame(out["rows"])
+        out_path = out_dir / f"{p.stem}_from_events_scored.csv"
+        scored.to_csv(out_path, index=False)
+        result["scored_csv"] = str(out_path.relative_to(PROJECT_ROOT))
+    return json_safe(result)
 
 
 @app.post("/explain")

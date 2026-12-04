@@ -16,6 +16,21 @@ from utils.config import PROJECT_ROOT, REPORTS_DIR
 from utils.json_safe import json_safe
 
 
+def schema_hash_from_artifact(artifact_path: Path) -> str:
+    """Frozen feature-contract fingerprint for external / multi-site validation."""
+    import hashlib
+
+    art = joblib.load(artifact_path)
+    cols = [str(c) for c in art.get("feature_columns") or []]
+    fe = art.get("feature_engineering") or {}
+    payload = json.dumps(
+        {"feature_columns": cols, "feature_engineering": fe},
+        sort_keys=True,
+        default=str,
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
 def _align_features(X: pd.DataFrame, feature_columns: list[str]) -> pd.DataFrame:
     missing = [c for c in feature_columns if c not in X.columns]
     if missing:
@@ -33,6 +48,7 @@ def external_validate(
     data_path: Path,
     data_format: str = "longitudinal",
     label_col: str | None = None,
+    site_id: str | None = None,
 ) -> dict[str, Any]:
     if not artifact_path.is_file():
         raise FileNotFoundError(f"model artifact missing: {artifact_path}")
@@ -82,7 +98,7 @@ def external_validate(
     # Drop bulky sklearn text report for JSON pack
     metrics_clean = {k: v for k, v in metrics.items() if k != "report"}
 
-    return {
+    out = {
         "kind": "external_validation",
         "artifact": str(artifact_path.resolve()),
         "data_path": str(data_path.resolve()),
@@ -91,8 +107,12 @@ def external_validate(
         "n_positive": int(np.asarray(y).sum()) if len(y) else 0,
         "label_prevalence": float(np.asarray(y).mean()) if len(y) else None,
         "metrics": metrics_clean,
+        "schema_hash": schema_hash_from_artifact(artifact_path),
         "disclaimer": "Research hold-out on a second CSV — not multi-site clinical validation.",
     }
+    if site_id:
+        out["site_id"] = site_id
+    return out
 
 
 def write_external_validation_report(

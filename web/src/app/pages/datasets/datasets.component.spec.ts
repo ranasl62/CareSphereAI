@@ -17,10 +17,12 @@ describe('DatasetsComponent', () => {
       'datasets',
       'datasetHealth',
       'uploadDataset',
+      'registerFromPath',
       'deleteDataset',
       'importForm',
       'importSql',
     ]);
+    api.registerFromPath.and.returnValue(of({ path: 'data/uploads/large.csv' }));
     api.datasets.and.callFake((includeDemo = true) =>
       of({
         datasets: includeDemo

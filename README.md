@@ -1,6 +1,6 @@
 # EHR Risk Framework
 
-[![CI](https://github.com/ranasl62/ehr-chronic-disease-risk-prediction/actions/workflows/ci.yml/badge.svg)](https://github.com/ranasl62/ehr-chronic-disease-risk-prediction/actions/workflows/ci.yml)
+[![CI](https://github.com/ranasl62/ehr-risk-framework/actions/workflows/ci.yml/badge.svg)](https://github.com/ranasl62/ehr-risk-framework/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/version-1.1.1-informational.svg)](CHANGELOG.md)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21448693.svg)](https://doi.org/10.5281/zenodo.21448693)
@@ -46,13 +46,28 @@ Prefer this workbench when you need shared tasks, leakage audits, and calibratio
 
 ---
 
+## 5-minute trust demo (hero path)
+
+```bash
+git clone https://github.com/ranasl62/ehr-risk-framework.git
+cd ehr-risk-framework
+pip install -e .
+PYTHONPATH=. python -m training.train --format longitudinal --data data/raw/ehr_data.csv --model logreg --split-by-patient
+PYTHONPATH=. python scripts/leakage_audit.py --artifact model.pkl
+PYTHONPATH=. python -m openhealth.cli resilience --artifact model.pkl --out reports/resilience_report.json
+# Optional fairness (Fairlearn if installed): POST /v1/jobs/fairness or scripts/fairness_report.py
+```
+
+Teaching leaky contrast: `tasks/teaching_leaky_contrast.yaml` + `data/demo/`.  
+Security notes for demos: [`SECURITY.md`](SECURITY.md) · threat model: [`docs/threat_model.md`](docs/threat_model.md).
+
 ## 5-minute start — Docker (recommended)
 
 ### Build from source
 
 ```bash
-git clone https://github.com/ranasl62/ehr-chronic-disease-risk-prediction.git
-cd ehr-chronic-disease-risk-prediction
+git clone https://github.com/ranasl62/ehr-risk-framework.git
+cd ehr-risk-framework
 docker compose up --build
 # detached: make researcher-up-d
 # stop:     docker compose down   # or: make researcher-down
@@ -70,8 +85,8 @@ docker pull ranasl62/ehr-risk-web:latest
 Then clone and run Compose (bind-mounts still need the repo tree):
 
 ```bash
-git clone https://github.com/ranasl62/ehr-chronic-disease-risk-prediction.git
-cd ehr-chronic-disease-risk-prediction
+git clone https://github.com/ranasl62/ehr-risk-framework.git
+cd ehr-risk-framework
 docker compose -f docker-compose.yml -f docker-compose.publish.yml pull
 docker compose -f docker-compose.yml -f docker-compose.publish.yml up
 # or: make researcher-up-pull
@@ -86,7 +101,7 @@ Docs: [`docs/docker-images/`](docs/docker-images/) · [`docs/quickstart/`](docs/
 
 Override with `IMAGE_API` / `IMAGE_WEB` in `.env` (see [`.env.example`](.env.example)). Still clone the repo — Compose bind-mounts `.` so `data/`, `reports/`, and `model.pkl` persist on the host.
 
-Optional: `cp .env.example .env` (set `API_KEY`, ports). GPU / overrides: `cp docker-compose.override.example.yml docker-compose.override.yml`.
+Optional: `cp .env.example .env` (set `API_KEY` / `API_KEY_READONLY`, ports). GPU / overrides: `cp docker-compose.override.example.yml docker-compose.override.yml`.
 
 | Service | URL | Local build | Published |
 |---------|-----|-------------|-----------|
@@ -98,7 +113,7 @@ Optional: `cp .env.example .env` (set `API_KEY`, ports). GPU / overrides: `cp do
 | **Live API** | [ehr-api.larucare.com](https://ehr-api.larucare.com/) | — | — |
 
 **First loop:** Datasets (bundled teaching demos + health) → Train → Results / Analytics → Predict.  
-Full research sequence (wizard, trust pack, leakage, external validate, analysis pack, ROC/PR/calibration curves, ZIP/methods, Analytics PNG export/print, Predict session JSON): [`docs/RESEARCH_WORKFLOW.md`](docs/RESEARCH_WORKFLOW.md).
+Full research sequence (wizard, trust pack, leakage, external/multi-site validate, drift, registry, analysis pack, ROC/PR/calibration curves, ZIP/methods, cohort scoring): [`docs/RESEARCH_WORKFLOW.md`](docs/RESEARCH_WORKFLOW.md). Real-use gap status: [`docs/REAL_USE_GAPS.md`](docs/REAL_USE_GAPS.md).
 Teaching fixtures are `data/demo/ehr_data.csv` (default longitudinal Train path) and `data/demo/sample_ehr.csv`; legacy `data/raw/` references resolve as compatibility fallbacks.
 Demo CSVs only — no PHI. **For research and education only.** Outputs are not clinical recommendations and are not intended for patient care. We are working toward broader general-purpose use in the future.
 

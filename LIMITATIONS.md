@@ -10,7 +10,7 @@ It is **not** a regulated medical device.
 - Not for diagnosis, treatment, or triage without institutional governance
 - No FDA/CE claim; outputs are research probabilities only
 - User is responsible for PHI, IRB, DUA, and PhysioNet rules
-- Local API is unsafe on public networks without `API_KEY`
+- Local API is unsafe on public networks without `API_KEY` (operator) / optional `API_KEY_READONLY` (viewer); set `EHR_REQUIRE_API_KEY=1` on shared lab hosts
 - Clinical-research mode is a **prototype**, not production CDS
 
 ## B. Data coverage
@@ -20,7 +20,7 @@ It is **not** a regulated medical device.
 - FHIR/OMOP adapters are **subset** importers, not full CDM/FHIR servers
 - MIMIC requires **user credentials**; restricted data is never shipped
 - Schema mapping cannot fix wrong labels or upstream leakage
-- Default upload size limit ~50MB
+- Default upload size limit ~512MB (`MAX_UPLOAD_BYTES` / `MAX_BODY_BYTES`); larger files: `POST /v1/datasets/from-path`
 - SQL import is read-only `SELECT` / `WITH … SELECT`
 
 ## C. Modeling / ML

@@ -38,6 +38,14 @@ export class ApiService {
     return this.http.post(`${this.base}/v1/datasets/upload`, fd);
   }
 
+  registerFromPath(body: {
+    path: string;
+    copy_to_uploads?: boolean;
+    name?: string | null;
+  }): Observable<unknown> {
+    return this.http.post(`${this.base}/v1/datasets/from-path`, body);
+  }
+
   deleteDataset(path: string): Observable<DatasetDeleteResult> {
     return this.http.delete<DatasetDeleteResult>(
       `${this.base}/v1/datasets`,
@@ -105,8 +113,70 @@ export class ApiService {
     data_format?: string;
     run_id?: string | null;
     label_col?: string | null;
+    site_id?: string | null;
   }): Observable<JobInfo> {
     return this.http.post<JobInfo>(`${this.base}/v1/jobs/external-validate`, body);
+  }
+
+  externalValidateMulti(body: {
+    sites: { site_id: string; path: string; data_format?: string; label_col?: string }[];
+    data_format?: string;
+    run_id?: string | null;
+    label_col?: string | null;
+    freeze_schema?: boolean;
+  }): Observable<JobInfo> {
+    return this.http.post<JobInfo>(`${this.base}/v1/jobs/external-validate-multi`, body);
+  }
+
+  multiSiteValidationReport(): Observable<Record<string, unknown>> {
+    return this.http.get<Record<string, unknown>>(`${this.base}/v1/reports/multi-site-validation`);
+  }
+
+  drift(body: {
+    reference_path: string;
+    current_path: string;
+    score_column?: string | null;
+    include_feature_psi?: boolean;
+    n_bins?: number;
+  }): Observable<JobInfo> {
+    return this.http.post<JobInfo>(`${this.base}/v1/jobs/drift`, body);
+  }
+
+  driftReport(): Observable<Record<string, unknown>> {
+    return this.http.get<Record<string, unknown>>(`${this.base}/v1/reports/drift`);
+  }
+
+  registry(): Observable<Record<string, unknown>> {
+    return this.http.get<Record<string, unknown>>(`${this.base}/v1/registry`);
+  }
+
+  registryRollback(): Observable<Record<string, unknown>> {
+    return this.http.post<Record<string, unknown>>(`${this.base}/v1/registry/rollback`, {});
+  }
+
+  dataOpsAudit(limit = 50): Observable<{ entries: Record<string, unknown>[]; path: string }> {
+    return this.http.get<{ entries: Record<string, unknown>[]; path: string }>(
+      `${this.base}/v1/audit/data-ops`,
+      { params: { limit: String(limit) } }
+    );
+  }
+
+  predictBatch(body: {
+    path: string;
+    id_column?: string | null;
+    max_rows?: number;
+    write_csv?: boolean;
+  }): Observable<Record<string, unknown>> {
+    return this.http.post<Record<string, unknown>>(`${this.base}/v1/predict/batch`, body);
+  }
+
+  predictFromEvents(body: {
+    path: string;
+    max_rows?: number;
+    write_csv?: boolean;
+    windows_days?: number[] | null;
+  }): Observable<Record<string, unknown>> {
+    return this.http.post<Record<string, unknown>>(`${this.base}/v1/predict/from-events`, body);
   }
 
   analysisPack(path: string): Observable<AnalysisPack> {
@@ -137,7 +207,13 @@ export class ApiService {
     return this.http.post<JobInfo>(`${this.base}/v1/jobs/${id}/cancel`, {});
   }
 
-  fairness(body: { groups_path?: string | null; group_column?: string } = {}): Observable<JobInfo> {
+  fairness(
+    body: {
+      groups_path?: string | null;
+      group_column?: string;
+      require_groups?: boolean;
+    } = {}
+  ): Observable<JobInfo> {
     return this.http.post<JobInfo>(`${this.base}/v1/jobs/fairness`, body);
   }
 

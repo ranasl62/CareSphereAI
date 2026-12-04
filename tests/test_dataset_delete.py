@@ -88,3 +88,32 @@ def test_delete_protected_demo_readme_rejected(client):
     r = client.delete("/v1/datasets", params={"path": "data/demo/README.md"})
 
     assert r.status_code == 400
+
+
+def test_delete_raw_symlink_does_not_remove_demo_teaching_csv(client):
+    """Issue #13: data/raw/ehr_data.csv → data/demo/ehr_data.csv must not delete demo."""
+    from api.data_io import delete_dataset_file
+    from utils.config import PROJECT_ROOT
+
+    raw_link = PROJECT_ROOT / "data" / "raw" / "ehr_data.csv"
+    demo_csv = PROJECT_ROOT / "data" / "demo" / "ehr_data.csv"
+    assert demo_csv.is_file()
+    assert raw_link.is_symlink()
+    demo_before = demo_csv.read_bytes()
+
+    meta = delete_dataset_file("data/raw/ehr_data.csv")
+    assert meta["deleted"] is True
+    assert meta.get("symlink_only") is True
+    assert not raw_link.exists()
+    assert demo_csv.is_file()
+    assert demo_csv.read_bytes() == demo_before
+
+    # Restore legacy compatibility symlink for other tests / CI.
+    if not raw_link.exists():
+        raw_link.symlink_to(Path("../demo/ehr_data.csv"))
+
+
+def test_delete_bundled_demo_csv_rejected(client):
+    r = client.delete("/v1/datasets", params={"path": "data/demo/ehr_data.csv"})
+    assert r.status_code == 400
+    assert (PROJECT_ROOT / "data" / "demo" / "ehr_data.csv").is_file()

@@ -59,6 +59,93 @@ def ensure_uploads() -> Path:
     return UPLOADS_DIR
 
 
+def max_upload_bytes() -> int:
+    """HTTP multipart / body ceiling (env ``MAX_UPLOAD_BYTES``, default 512 MiB)."""
+    raw = os.environ.get("MAX_UPLOAD_BYTES") or os.environ.get("MAX_BODY_BYTES") or str(
+        512 * 1024 * 1024
+    )
+    try:
+        return max(1, int(raw))
+    except ValueError:
+        return 512 * 1024 * 1024
+
+
+def register_local_dataset(
+    path_str: str,
+    *,
+    copy_to_uploads: bool = True,
+    name: str | None = None,
+) -> dict[str, Any]:
+    """Register a CSV already on the server under the project (no HTTP body).
+
+    Real extracts that exceed upload limits can be placed under ``data/``
+    (or a mounted path inside the project) and registered here.
+    """
+    import shutil
+
+    project_root = PROJECT_ROOT.resolve()
+    supplied = Path(path_str)
+    src = supplied if supplied.is_absolute() else (PROJECT_ROOT / supplied)
+    src = Path(os.path.abspath(src))
+    try:
+        src.relative_to(project_root)
+    except ValueError as e:
+        raise ValueError("path must be under project root") from e
+    if not src.is_file():
+        raise FileNotFoundError(f"file not found: {path_str}")
+    if src.suffix.lower() != ".csv":
+        raise ValueError("Only .csv files can be registered via from-path")
+
+    if copy_to_uploads:
+        ensure_uploads()
+        dest_name = name or src.name
+        if not dest_name.lower().endswith(".csv"):
+            dest_name = f"{Path(dest_name).stem}.csv"
+        if not _SAFE.match(dest_name):
+            raise ValueError("Unsafe filename")
+        dest = UPLOADS_DIR / dest_name
+        if src.resolve() != dest.resolve():
+            shutil.copy2(src, dest)
+        target = dest
+        source_type = "local_copy"
+    else:
+        # In-place registration — must already live under data/
+        rel = src.relative_to(project_root)
+        if rel.parts[0] != "data":
+            raise ValueError("in-place registration requires a path under data/")
+        target = src
+        source_type = "local_inplace"
+
+    fmt = "longitudinal"
+    # Peek header cheaply for format hint
+    head = pd.read_csv(target, nrows=5)
+    if "timestamp" not in head.columns:
+        fmt = "tabular"
+    if "patient_id" not in head.columns:
+        raise ValueError("CSV must include patient_id")
+    issues = summarize_csv(target, data_format=fmt)
+    try:
+        assert_no_blocking_errors(issues)
+    except ValueError:
+        other = "tabular" if fmt == "longitudinal" else "longitudinal"
+        issues = summarize_csv(target, data_format=other)
+        assert_no_blocking_errors(issues)
+        fmt = other
+
+    n_rows = int(sum(1 for _ in open(target, encoding="utf-8", errors="replace")) - 1)
+    return {
+        "id": f"upload:{target.name}",
+        "path": str(target.relative_to(PROJECT_ROOT)),
+        "format": fmt,
+        "bytes": target.stat().st_size,
+        "n_rows": max(0, n_rows),
+        "n_cols": int(head.shape[1]),
+        "issues": issues,
+        "source_type": source_type,
+        "registered_from": str(src.relative_to(PROJECT_ROOT)),
+    }
+
+
 def _is_under_deletable_root(path: Path) -> bool:
     return any(
         path.is_relative_to(root.resolve())
@@ -66,13 +153,42 @@ def _is_under_deletable_root(path: Path) -> bool:
     )
 
 
+# Bundled teaching fixtures — never delete (real or via legacy raw→demo symlinks).
+_PROTECTED_DATASET_NAMES = frozenset(
+    {
+        "ehr_data.csv",
+        "sample_ehr.csv",
+        "teaching_leaky_contrast.csv",
+        "paper_synthetic_cohort.csv",
+        "paper_synthetic_groups.csv",
+    }
+)
+
+
+def _is_protected_dataset(path: Path) -> bool:
+    """True for bundled teaching/demo CSVs under data/demo or data/raw."""
+    try:
+        rel = path.resolve(strict=False).relative_to(PROJECT_ROOT.resolve())
+    except ValueError:
+        return False
+    parts = rel.parts
+    if len(parts) >= 3 and parts[0] == "data" and parts[1] in {"demo", "raw"}:
+        return parts[-1] in _PROTECTED_DATASET_NAMES
+    return False
+
+
 def delete_dataset_file(path_str: str) -> dict[str, Any]:
-    """Idempotently delete a dataset file under an approved data root."""
+    """Idempotently delete a dataset file under an approved data root.
+
+    Symlinks are removed **without following** the target. Legacy
+    ``data/raw/*.csv → data/demo/*.csv`` links must not destroy teaching CSVs
+    (GitHub issue #13). Bundled demo/raw fixtures are protected.
+    """
     project_root = PROJECT_ROOT.resolve()
     supplied = Path(path_str)
     candidate = supplied if supplied.is_absolute() else PROJECT_ROOT / supplied
     # Normalize ``..`` without resolving symlinks; a symlink's destination is
-    # validated separately before it can be removed.
+    # never deleted via a symlink path.
     candidate = Path(os.path.abspath(candidate))
 
     try:
@@ -97,36 +213,29 @@ def delete_dataset_file(path_str: str) -> dict[str, Any]:
             "requested": path_str,
         }
 
-    target = candidate.resolve(strict=False)
+    # Symlink-only delete: never follow to the target (fixes #13).
     if candidate.is_symlink():
-        if target.is_file() and _is_under_deletable_root(target):
-            if target.name in {".gitkeep", "README.md"} or target.name.startswith("."):
-                raise ValueError("Refusing to delete protected file")
-            if target.suffix.lower() not in {".csv", ".json"}:
-                raise ValueError("Only .csv or companion .json dataset files can be deleted")
         candidate.unlink()
-        # A broken or external target is never followed. Removing the approved
-        # symlink itself is still safe and satisfies the delete request.
-        if not target.is_file() or not _is_under_deletable_root(target):
-            return {
-                "deleted": True,
-                "already_absent": False,
-                "path": relative_path,
-                "requested": path_str,
-            }
-    else:
-        if not candidate.is_file():
-            raise ValueError("Only files can be deleted")
-        if not _is_under_deletable_root(target):
-            raise ValueError("Only files under data/uploads, data/demo, or data/raw can be deleted")
+        return {
+            "deleted": True,
+            "already_absent": False,
+            "path": relative_path,
+            "requested": path_str,
+            "symlink_only": True,
+        }
 
+    if not candidate.is_file():
+        raise ValueError("Only files can be deleted")
+
+    target = candidate.resolve(strict=False)
     if not _is_under_deletable_root(target):
-        # This guard protects against a race that changes a symlink target.
         raise ValueError("Only files under data/uploads, data/demo, or data/raw can be deleted")
     if target.name in {".gitkeep", "README.md"} or target.name.startswith("."):
         raise ValueError("Refusing to delete protected file")
     if target.suffix.lower() not in {".csv", ".json"}:
         raise ValueError("Only .csv or companion .json dataset files can be deleted")
+    if _is_protected_dataset(candidate) or _is_protected_dataset(target):
+        raise ValueError("Refusing to delete bundled teaching/demo dataset")
 
     target.unlink()
     if target.suffix.lower() == ".csv":

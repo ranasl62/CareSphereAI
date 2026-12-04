@@ -26,6 +26,8 @@ TRUST_ARTIFACTS = (
     "shap_summary.png",
     "external_validation_report.json",
     "analysis_pack.json",
+    "resilience_report.json",
+    "fairness_report.json",
 )
 
 # Synced to shared reports/ on promote (beyond the classic three JSON files).
@@ -36,6 +38,8 @@ PROMOTE_EXTRA = (
     "trust_pack.json",
     "external_validation_report.json",
     "analysis_pack.json",
+    "resilience_report.json",
+    "fairness_report.json",
 )
 
 

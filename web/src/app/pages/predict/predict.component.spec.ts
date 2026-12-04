@@ -20,7 +20,9 @@ describe('PredictComponent', () => {
   };
 
   beforeEach(async () => {
-    api = jasmine.createSpyObj('ApiService', ['schema', 'predict']);
+    api = jasmine.createSpyObj('ApiService', ['schema', 'predict', 'predictBatch', 'predictFromEvents']);
+    api.predictBatch.and.returnValue(of({ n_rows: 2, summary: {}, scored_csv: 'reports/batch_scores/x.csv' }));
+    api.predictFromEvents.and.returnValue(of({ n_patients: 3, summary: {}, scored_csv: 'reports/batch_scores/y.csv' }));
     api.schema.and.returnValue(of(schema));
     await TestBed.configureTestingModule({
       imports: [PredictComponent],

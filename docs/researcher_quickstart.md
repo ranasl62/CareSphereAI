@@ -10,8 +10,8 @@
 **Build from source**
 
 ```bash
-git clone https://github.com/ranasl62/ehr-chronic-disease-risk-prediction.git
-cd ehr-chronic-disease-risk-prediction
+git clone https://github.com/ranasl62/ehr-risk-framework.git
+cd ehr-risk-framework
 docker compose up --build
 # or: make researcher-up
 # stop: docker compose down
@@ -23,8 +23,8 @@ docker compose up --build
 docker pull ranasl62/ehr-risk-api:latest
 docker pull ranasl62/ehr-risk-web:latest
 
-git clone https://github.com/ranasl62/ehr-chronic-disease-risk-prediction.git
-cd ehr-chronic-disease-risk-prediction
+git clone https://github.com/ranasl62/ehr-risk-framework.git
+cd ehr-risk-framework
 docker compose -f docker-compose.yml -f docker-compose.publish.yml pull
 docker compose -f docker-compose.yml -f docker-compose.publish.yml up
 # or: make researcher-up-pull
@@ -32,7 +32,7 @@ docker compose -f docker-compose.yml -f docker-compose.publish.yml up
 
 Defaults: `ranasl62/ehr-risk-api:latest` · `ranasl62/ehr-risk-web:latest`  
 Hub: [ehr-risk-api](https://hub.docker.com/r/ranasl62/ehr-risk-api) · [ehr-risk-web](https://hub.docker.com/r/ranasl62/ehr-risk-web) · Docs: [`docker-images`](docker-images/)  
-Override: `IMAGE_API` / `IMAGE_WEB` in `.env`. Ports **8080** (UI) / **8000** (API). Optional `API_KEY`.
+Override: `IMAGE_API` / `IMAGE_WEB` in `.env`. Ports **8080** (UI) / **8000** (API). Optional `API_KEY` (operator) / `API_KEY_READONLY` (viewer).
 
 Optional: `cp .env.example .env` · GPU/overrides: `docker-compose.override.example.yml`.
 
@@ -48,14 +48,14 @@ Optional: `cp .env.example .env` · GPU/overrides: `docker-compose.override.exam
 
 1. **Home** — checklist / API healthy; **Start research wizard** for a guided study  
 2. **Research** (`/research`) — health → train → trust → leakage → external → export  
-3. **Datasets** — demo or import; run **Dataset health**  
+3. **Datasets** — File upload, **Server path** (large extracts), Form/SQL; **Dataset health**  
 4. **Train** — task preset or manual → Start / Compare  
 5. **Analytics** — cohort charts + ROC/PR/calibration (after retrain); PNG / print  
-6. **Results** — metrics, trust, SHAP, external val, ZIP  
-7. **Predict** — schema form; export session JSON  
+6. **Results** — metrics, trust, SHAP, drift/PSI, multi-site val, registry rollback, data-ops audit, ZIP  
+7. **Predict** — schema form, **cohort batch** / **events → score**; export session JSON  
 8. **Config** — workspace + UI preferences  
 
-Full loop: [`RESEARCH_WORKFLOW.md`](RESEARCH_WORKFLOW.md).
+Full loop: [`RESEARCH_WORKFLOW.md`](RESEARCH_WORKFLOW.md) · real-use gaps: [`REAL_USE_GAPS.md`](REAL_USE_GAPS.md).
 
 CLI: `pip install -e .` then `ehr-ai start` / `ehr-ai train --task diabetes` — [`INSTALLATION.md`](../INSTALLATION.md).
 
@@ -69,11 +69,12 @@ cd web && npm install && npm start
 ## Bring your own CSV
 
 1. Match the longitudinal contract (`patient_id`, `timestamp`, labs/vitals, `label`).  
-2. In the UI: **Datasets → File upload** (files land in `data/uploads/`).  
-3. Optionally uncheck **Show bundled demo datasets** so only your imports appear (`GET /v1/datasets?include_demo=false`).  
-4. Bundled teaching fixtures live in [`data/demo/`](../data/demo/) — not for clinical claims.  
-5. Optional: `index_time` + horizon via UI or CLI. Tiny `data/demo/ehr_data.csv` has no `index_time` — use `custom` / `last_event`, or `data/raw/paper_synthetic_cohort.csv` for diabetes / horizon / readmission tasks.  
-6. [`docs/data_sources_and_schema.md`](data_sources_and_schema.md) · MIMIC: [`mimic_access_and_outreach.md`](mimic_access_and_outreach.md).  
+2. In the UI: **Datasets → File upload** (default ~512MB) **or Server path** for files already on the host (`POST /v1/datasets/from-path`).  
+3. Optionally uncheck **Show bundled demo datasets** so only your imports appear (`GET /v1/datasets?include_demo=false`). Bundled demos are delete-protected.  
+4. Bundled teaching fixtures live in [`data/demo/`](../data/demo/) — not for clinical claims. FHIR/OMOP fixtures: `data/demo/fixtures/`.  
+5. Score cohorts: **Predict → Events → features → score** or feature CSV batch; monitor drift from **Results**.  
+6. Optional: `index_time` + horizon via UI or CLI. Tiny `data/demo/ehr_data.csv` has no `index_time` — use `custom` / `last_event`, or `data/raw/paper_synthetic_cohort.csv` for diabetes / horizon / readmission tasks.  
+7. [`docs/data_sources_and_schema.md`](data_sources_and_schema.md) · MIMIC: [`mimic_access_and_outreach.md`](mimic_access_and_outreach.md).  
 
 ## Next
 

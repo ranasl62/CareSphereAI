@@ -108,7 +108,8 @@ def write_run_meta(run_id: str, meta: dict[str, Any]) -> Path:
     return out
 
 
-def promote_run(run_id: str) -> dict[str, Any]:
+def promote_run(run_id: str, *, expected_sha256: str | None = None) -> dict[str, Any]:
+    from openhealth.registry import record_promotion
     from openhealth.trust_pack import PROMOTE_EXTRA, write_trust_pack
     from utils.report_images import is_valid_report_png
 
@@ -116,6 +117,26 @@ def promote_run(run_id: str) -> dict[str, Any]:
     model = p / "model.pkl"
     if not model.is_file():
         raise FileNotFoundError(f"No model.pkl in run {run_id}")
+    # Prefer trust-pack hash when present (checksum gate).
+    if expected_sha256 is None:
+        tp = p / "trust_pack.json"
+        if tp.is_file():
+            try:
+                pack = json.loads(tp.read_text(encoding="utf-8"))
+                artifacts = pack.get("artifacts") or pack.get("files") or {}
+                if isinstance(artifacts, dict):
+                    model_meta = artifacts.get("model.pkl") or artifacts.get("model")
+                    if isinstance(model_meta, dict) and model_meta.get("sha256"):
+                        expected_sha256 = str(model_meta["sha256"])
+                    elif isinstance(model_meta, str):
+                        expected_sha256 = model_meta
+            except Exception:
+                pass
+    registry_entry = record_promotion(
+        run_id=run_id,
+        model_path=model,
+        expected_sha256=expected_sha256,
+    )
     shutil.copy2(model, MODEL_PATH)
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     for name in ("evaluation_report.json", "feature_importance.json", "training_manifest.json"):
@@ -150,4 +171,9 @@ def promote_run(run_id: str) -> dict[str, Any]:
     from openhealth.events import emit
 
     emit("model_promoted", f"Promoted run {run_id} to active model", run_id=run_id)
-    return {"run_id": run_id, "model_path": str(MODEL_PATH)}
+    return {
+        "run_id": run_id,
+        "model_path": str(MODEL_PATH),
+        "sha256": registry_entry.get("sha256"),
+        "registry": registry_entry,
+    }

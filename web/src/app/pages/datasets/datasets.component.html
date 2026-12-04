@@ -9,6 +9,7 @@
   <div class="tabs">
     <button type="button" class="tab" [class.on]="tab()==='browse'" (click)="setTab('browse')">Browse</button>
     <button type="button" class="tab" [class.on]="tab()==='file'" (click)="setTab('file')">File upload</button>
+    <button type="button" class="tab" [class.on]="tab()==='path'" (click)="setTab('path')">Server path</button>
     <button type="button" class="tab" [class.on]="tab()==='form'" (click)="setTab('form')">Form / JSON</button>
     <button type="button" class="tab" [class.on]="tab()==='sql'" (click)="setTab('sql')">SQL</button>
   </div>
@@ -134,10 +135,28 @@
   }
 
   @if (tab() === 'file') {
-    <p class="hint">Accepted: <code>.csv .tsv .json .xlsx .xls</code> (max 50MB). Saved under <code>data/uploads/</code>.</p>
+    <p class="hint">Accepted: <code>.csv .tsv .json .xlsx .xls</code> (default max ~512MB via <code>MAX_UPLOAD_BYTES</code>). Large extracts: use the <strong>Server path</strong> tab. Saved under <code>data/uploads/</code>.</p>
     <label class="btn primary">Choose file
       <input type="file" accept=".csv,.tsv,.json,.xlsx,.xls" (change)="onFile($event)" hidden />
     </label>
+  }
+
+  @if (tab() === 'path') {
+    <p class="hint">
+      Register a CSV already on the API host under the project (no HTTP upload size limit).
+      Place the file under <code>data/</code> first (scp/mount), then register here.
+    </p>
+    <label>Project-relative path
+      <input [(ngModel)]="pathRegister" name="pathRegister" placeholder="data/uploads/site_extract.csv" />
+    </label>
+    <label>Destination name (optional, when copying)
+      <input [(ngModel)]="pathDestName" name="pathDestName" placeholder="my_extract.csv" />
+    </label>
+    <label class="chk">
+      <input type="checkbox" [(ngModel)]="pathCopy" name="pathCopy" />
+      Copy into <code>data/uploads/</code> (recommended)
+    </label>
+    <button type="button" class="btn primary" (click)="submitFromPath()">Register dataset</button>
   }
 
   @if (tab() === 'form') {

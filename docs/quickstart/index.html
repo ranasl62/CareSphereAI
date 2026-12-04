@@ -23,7 +23,7 @@
         <a href="/api">API</a>
         <a href="/data">Data</a>
         <a href="/cite">Cite &amp; feedback</a>
-        <a class="btn btn-primary" href="https://github.com/ranasl62/ehr-chronic-disease-risk-prediction">GitHub</a>
+        <a class="btn btn-primary" href="https://github.com/ranasl62/ehr-risk-framework">GitHub</a>
       </nav>
     </div>
   </header>
@@ -36,8 +36,8 @@
       <h2>Option A — Docker (recommended)</h2>
       <p class="muted">New to Docker? Start with <a href="/docker-for-beginners">Docker for beginners</a> to install it and check your setup.</p>
       <h3>Build from source</h3>
-<pre><code>git clone https://github.com/ranasl62/ehr-chronic-disease-risk-prediction.git
-cd ehr-chronic-disease-risk-prediction
+<pre><code>git clone https://github.com/ranasl62/ehr-risk-framework.git
+cd ehr-risk-framework
 docker compose up --build
 # stop: docker compose down</code></pre>
       <h3>Pull published images (no local build)</h3>
@@ -45,8 +45,8 @@ docker compose up --build
 <pre><code>docker pull ranasl62/ehr-risk-api:latest
 docker pull ranasl62/ehr-risk-web:latest
 
-git clone https://github.com/ranasl62/ehr-chronic-disease-risk-prediction.git
-cd ehr-chronic-disease-risk-prediction
+git clone https://github.com/ranasl62/ehr-risk-framework.git
+cd ehr-risk-framework
 docker compose -f docker-compose.yml -f docker-compose.publish.yml pull
 docker compose -f docker-compose.yml -f docker-compose.publish.yml up
 # or: make researcher-up-pull</code></pre>

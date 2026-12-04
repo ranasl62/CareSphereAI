@@ -1,0 +1,14 @@
+{
+  "person": [
+    {"person_id": 101, "year_of_birth": 1975},
+    {"person_id": 102, "year_of_birth": 1968}
+  ],
+  "measurement": [
+    {"person_id": 101, "measurement_date": "2020-03-01", "value_as_number": 118.0},
+    {"person_id": 101, "measurement_date": "2020-06-01", "value_as_number": 122.0},
+    {"person_id": 102, "measurement_date": "2020-04-15", "value_as_number": 145.0}
+  ],
+  "condition_occurrence": [
+    {"person_id": 102, "condition_start_date": "2020-01-10", "condition_concept_id": 201826}
+  ]
+}

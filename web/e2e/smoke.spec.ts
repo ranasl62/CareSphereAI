@@ -50,4 +50,34 @@ test.describe('Workbench smoke', () => {
     // At least one quality / empty-curve / hint signal for researchers.
     await expect(quality.first()).toBeVisible({ timeout: 15000 });
   });
+
+  test('real-use UI: datasets server path, results drift/registry, predict cohort', async ({
+    page,
+  }) => {
+    await page.goto(base + '/datasets');
+    await expect(page.getByRole('heading', { name: /Datasets/i })).toBeVisible();
+    await page.getByRole('button', { name: /Server path/i }).click();
+    await expect(page.getByText(/Register a CSV already on the API host/i)).toBeVisible();
+    await expect(page.getByRole('button', { name: /Register dataset/i })).toBeVisible();
+
+    await page.goto(base + '/results');
+    await expect(page.getByRole('heading', { name: /Results/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Run drift/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Registry$/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Data-ops audit/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Drift \/ PSI/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Model registry/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Data-ops audit/i })).toBeVisible();
+
+    await page.goto(base + '/predict');
+    await expect(page.getByRole('heading', { name: /Predict/i })).toBeVisible();
+    // Cohort controls render when a model schema is available; otherwise CTA to train.
+    const cohort = page.getByRole('heading', { name: /Cohort \/ batch scoring/i });
+    const trainCta = page.getByRole('link', { name: /Train a model first/i });
+    await expect(cohort.or(trainCta).first()).toBeVisible({ timeout: 15000 });
+    if (await cohort.isVisible()) {
+      await expect(page.getByRole('button', { name: /Score feature CSV/i })).toBeVisible();
+      await expect(page.getByRole('button', { name: /Events → features → score/i })).toBeVisible();
+    }
+  });
 });

@@ -12,7 +12,7 @@ authors:
     orcid: "https://orcid.org/0009-0005-5996-719X"
     affiliation: "Maharishi International University"
 url: "https://ehr.larucare.com/"
-repository-code: "https://github.com/ranasl62/ehr-chronic-disease-risk-prediction"
+repository-code: "https://github.com/ranasl62/ehr-risk-framework"
 license: MIT
 version: "1.1.1"
 date-released: "2026-08-06"

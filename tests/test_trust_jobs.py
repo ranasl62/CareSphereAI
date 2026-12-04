@@ -71,7 +71,8 @@ def test_fairness_job_queues_or_busy(client, wait_jobs_idle):
         wait_jobs_idle()
 
 
-def test_jobs_busy_message(client, wait_jobs_idle):
+def test_jobs_queue_accepts_second_job(client, wait_jobs_idle):
+    """G12: second job queues instead of hard 409 while another runs."""
     import time
 
     from api import jobs as jobs_mod
@@ -79,14 +80,38 @@ def test_jobs_busy_message(client, wait_jobs_idle):
     wait_jobs_idle()
 
     def sleeper(rec):
-        time.sleep(1.5)
+        time.sleep(0.8)
+        rec.message = "slept"
+
+    first = jobs_mod.submit_job("sleep", sleeper)
+    r2 = client.post(
+        "/v1/jobs/train",
+        json={"data_path": "data/raw/ehr_data.csv", "model_kind": "logreg", "promote": False},
+    )
+    assert r2.status_code == 200, r2.text
+    body = r2.json()
+    assert body["status"] in ("queued", "running")
+    assert body["id"] != first.id
+    wait_jobs_idle(timeout=60)
+
+
+def test_jobs_queue_full_returns_409(client, wait_jobs_idle, monkeypatch):
+    import time
+
+    from api import jobs as jobs_mod
+
+    wait_jobs_idle()
+    monkeypatch.setenv("JOB_QUEUE_LIMIT", "1")
+
+    def sleeper(rec):
+        time.sleep(1.0)
         rec.message = "slept"
 
     jobs_mod.submit_job("sleep", sleeper)
     r2 = client.post(
         "/v1/jobs/train",
-        json={"data_path": "data/raw/ehr_data.csv", "model_kind": "logreg"},
+        json={"data_path": "data/raw/ehr_data.csv", "model_kind": "logreg", "promote": False},
     )
     assert r2.status_code == 409
-    assert "Another job" in str(r2.json()["detail"])
+    assert "queue full" in str(r2.json()["detail"]).lower()
     wait_jobs_idle(timeout=20)

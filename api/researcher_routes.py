@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
@@ -17,7 +17,9 @@ from api.data_io import (
     import_file_bytes,
     import_form_rows,
     import_sql,
+    max_upload_bytes,
     profile_dataset,
+    register_local_dataset,
 )
 from api.jobs import (
     get_job,
@@ -26,6 +28,7 @@ from api.jobs import (
     run_external_validate_job,
     run_hpo_job,
     run_leakage_audit_job,
+    run_multi_site_validate_job,
     run_shap_job,
     run_train_job,
     submit_job,
@@ -232,6 +235,19 @@ class ExternalValidateJobBody(BaseModel):
     data_format: Literal["longitudinal", "tabular"] = "longitudinal"
     run_id: str | None = None
     label_col: str | None = None
+    site_id: str | None = None
+
+
+class MultiSiteValidateJobBody(BaseModel):
+    sites: list[dict[str, Any]] = Field(
+        ...,
+        min_length=1,
+        description="List of {site_id, path} (optional data_format/label_col per site)",
+    )
+    data_format: Literal["longitudinal", "tabular"] = "longitudinal"
+    run_id: str | None = None
+    label_col: str | None = None
+    freeze_schema: bool = True
 
 
 class HpoJobBody(BaseModel):
@@ -413,28 +429,109 @@ def dataset_health(path: str, task_id: str | None = None, _: bool = AuthDep):
         raise HTTPException(status_code=400, detail=str(e)) from e
 
 
+def _actor(request: Request) -> str:
+    from openhealth.data_audit import actor_from_api_key
+
+    return actor_from_api_key(request.headers.get("X-API-Key"))
+
+
 @router.post("/datasets/upload")
-async def upload_dataset(file: UploadFile = File(...), _: bool = AuthDep):
+async def upload_dataset(
+    request: Request,
+    file: UploadFile = File(...),
+    _: bool = AuthDep,
+):
     """Accept csv/tsv/json/xlsx and normalize to CSV under data/uploads/."""
     if not file.filename:
         raise HTTPException(status_code=400, detail="filename required")
     name = Path(file.filename).name
     data = await file.read()
-    if len(data) > 50 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="File too large (max 50MB)")
+    limit = max_upload_bytes()
+    if len(data) > limit:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"File too large (max {limit} bytes). "
+                "Place the CSV under the project and use POST /v1/datasets/from-path, "
+                "or raise MAX_UPLOAD_BYTES / MAX_BODY_BYTES."
+            ),
+        )
     try:
-        return import_file_bytes(name, data)
+        meta = import_file_bytes(name, data)
+        from openhealth.data_audit import append_data_audit
+
+        append_data_audit(
+            "dataset_imported",
+            f"Uploaded {name}",
+            actor=_actor(request),
+            path=meta.get("path"),
+            source_type="upload",
+            bytes=meta.get("bytes"),
+        )
+        return meta
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+
+class FromPathBody(BaseModel):
+    """Register a CSV already on disk under the project (bypasses HTTP upload size)."""
+
+    path: str = Field(..., description="Project-relative path to an existing .csv")
+    copy_to_uploads: bool = Field(
+        default=True,
+        description="Copy into data/uploads/ (recommended) vs register in place under data/",
+    )
+    name: str | None = Field(
+        default=None,
+        description="Optional destination filename when copy_to_uploads is true",
+    )
+
+
+@router.post("/datasets/from-path")
+def dataset_from_path(body: FromPathBody, request: Request, _: bool = AuthDep):
+    """Server-side path registration for large extracts (no multipart body)."""
+    try:
+        meta = register_local_dataset(
+            body.path,
+            copy_to_uploads=body.copy_to_uploads,
+            name=body.name,
+        )
+        from openhealth.data_audit import append_data_audit
+
+        append_data_audit(
+            "dataset_registered",
+            f"Registered {meta.get('path')}",
+            actor=_actor(request),
+            path=meta.get("path"),
+            registered_from=meta.get("registered_from"),
+            source_type=meta.get("source_type"),
+        )
+        return json_safe(meta)
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @router.delete("/datasets")
-def delete_dataset(path: str, _: bool = AuthDep):
+def delete_dataset(path: str, request: Request, _: bool = AuthDep):
     """Delete a demo or uploaded dataset file (CSV under data/demo, data/uploads, or data/raw)."""
     from api.data_io import delete_dataset_file
+    from openhealth.data_audit import append_data_audit
 
     try:
-        return delete_dataset_file(path)
+        meta = delete_dataset_file(path)
+        append_data_audit(
+            "dataset_deleted",
+            f"Deleted {meta.get('path') or path}",
+            actor=_actor(request),
+            path=meta.get("path"),
+            symlink_only=meta.get("symlink_only"),
+            already_absent=meta.get("already_absent"),
+        )
+        return meta
     except FileNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
     except ValueError as e:
@@ -444,17 +541,37 @@ def delete_dataset(path: str, _: bool = AuthDep):
 
 
 @router.post("/datasets/from-form")
-def dataset_from_form(body: FormImportBody, _: bool = AuthDep):
+def dataset_from_form(body: FormImportBody, request: Request, _: bool = AuthDep):
     try:
-        return import_form_rows(body.rows, name=body.name)
+        meta = import_form_rows(body.rows, name=body.name)
+        from openhealth.data_audit import append_data_audit
+
+        append_data_audit(
+            "dataset_imported",
+            f"Form import {body.name}",
+            actor=_actor(request),
+            path=meta.get("path"),
+            source_type="form",
+        )
+        return meta
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @router.post("/datasets/from-sql")
-def dataset_from_sql(body: SqlImportBody, _: bool = AuthDep):
+def dataset_from_sql(body: SqlImportBody, request: Request, _: bool = AuthDep):
     try:
-        return import_sql(body.sql, connection_url=body.connection_url, name=body.name)
+        meta = import_sql(body.sql, connection_url=body.connection_url, name=body.name)
+        from openhealth.data_audit import append_data_audit
+
+        append_data_audit(
+            "dataset_imported",
+            f"SQL import {body.name}",
+            actor=_actor(request),
+            path=meta.get("path"),
+            source_type="sql",
+        )
+        return meta
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
 
@@ -674,6 +791,43 @@ def start_external_validate(body: ExternalValidateJobBody, _: bool = AuthDep):
     except RuntimeError as e:
         raise HTTPException(status_code=409, detail=str(e)) from e
     return _job_public(rec)
+
+
+@router.post("/jobs/external-validate-multi")
+def start_external_validate_multi(body: MultiSiteValidateJobBody, _: bool = AuthDep):
+    """Multi-site protocol: same frozen schema hash across site CSVs."""
+    sites: list[dict[str, Any]] = []
+    for raw in body.sites:
+        sid = str(raw.get("site_id") or "").strip()
+        path_str = str(raw.get("path") or "").strip()
+        if not sid or not path_str:
+            raise HTTPException(status_code=400, detail="each site needs site_id and path")
+        path = _resolve_under_project(str(resolve_training_data_path(path_str)))
+        if not path.is_file():
+            raise HTTPException(status_code=404, detail=f"data not found for site {sid}: {path_str}")
+        sites.append({**raw, "site_id": sid, "path": str(path)})
+    params = body.model_dump()
+    params["sites"] = sites
+    try:
+        rec = submit_job(
+            "external_validate_multi",
+            lambda r: run_multi_site_validate_job(r, params),
+        )
+    except RuntimeError as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    return _job_public(rec)
+
+
+@router.get("/reports/multi-site-validation")
+def get_multi_site_validation_report(_: bool = AuthDep):
+    path = REPORTS_DIR / "multi_site_validation_report.json"
+    if not path.is_file():
+        return {"present": False, "reason": "no multi_site_validation_report.json yet"}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"invalid multi-site report: {e}") from e
+    return {"present": True, **json_safe(data)}
 
 
 @router.get("/reports/analysis-pack")

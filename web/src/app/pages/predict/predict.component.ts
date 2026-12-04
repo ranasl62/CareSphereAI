@@ -48,6 +48,10 @@ export class PredictComponent implements OnInit, AfterViewInit, OnDestroy {
   reuseAsNextInput = true;
   featureQuery = '';
   showRawJson = false;
+  batchPath = 'data/uploads/features.csv';
+  eventsPath = 'data/demo/ehr_data.csv';
+  cohortBusy = signal(false);
+  cohortResult = signal<Record<string, unknown> | null>(null);
 
   private charts: Chart[] = [];
   private redrawTimer: ReturnType<typeof setTimeout> | null = null;
@@ -194,6 +198,40 @@ export class PredictComponent implements OnInit, AfterViewInit, OnDestroy {
       this.redrawTimer = null;
       requestAnimationFrame(() => this.drawCharts());
     }, 0);
+  }
+
+  runBatchPredict(): void {
+    this.error.set(null);
+    this.cohortBusy.set(true);
+    this.api
+      .predictBatch({ path: this.batchPath.trim(), write_csv: true })
+      .subscribe({
+        next: (r) => {
+          this.cohortBusy.set(false);
+          this.cohortResult.set(r);
+        },
+        error: (e) => {
+          this.cohortBusy.set(false);
+          this.error.set(this.fmtErr(e));
+        },
+      });
+  }
+
+  runFromEvents(): void {
+    this.error.set(null);
+    this.cohortBusy.set(true);
+    this.api
+      .predictFromEvents({ path: this.eventsPath.trim(), write_csv: true })
+      .subscribe({
+        next: (r) => {
+          this.cohortBusy.set(false);
+          this.cohortResult.set(r);
+        },
+        error: (e) => {
+          this.cohortBusy.set(false);
+          this.error.set(this.fmtErr(e));
+        },
+      });
   }
 
   private destroyCharts(): void {

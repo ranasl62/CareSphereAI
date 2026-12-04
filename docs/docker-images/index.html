@@ -48,8 +48,8 @@ docker pull ranasl62/ehr-risk-web:latest</code></pre>
     <section class="section">
       <h2>Run with Compose</h2>
       <p>Still clone the repo so Compose can bind-mount <code>data/</code>, <code>reports/</code>, and <code>model.pkl</code>:</p>
-<pre><code>git clone https://github.com/ranasl62/ehr-chronic-disease-risk-prediction.git
-cd ehr-chronic-disease-risk-prediction
+<pre><code>git clone https://github.com/ranasl62/ehr-risk-framework.git
+cd ehr-risk-framework
 docker compose -f docker-compose.yml -f docker-compose.publish.yml pull
 docker compose -f docker-compose.yml -f docker-compose.publish.yml up
 # or: make researcher-up-pull</code></pre>

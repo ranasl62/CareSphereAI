@@ -26,8 +26,25 @@ describe('ResultsComponent', () => {
       'resultsZipUrl',
       'methodsMdUrl',
       'externalValidate',
+      'externalValidateMulti',
+      'multiSiteValidationReport',
+      'drift',
+      'driftReport',
+      'registry',
+      'registryRollback',
+      'dataOpsAudit',
       'leakageAudit',
     ]);
+    api.driftReport.and.returnValue(of({ present: false }));
+    api.multiSiteValidationReport.and.returnValue(of({ present: false }));
+    api.registry.and.returnValue(of({ can_rollback: false, active_run_id: null }));
+    api.dataOpsAudit.and.returnValue(of({ entries: [], path: 'reports/data_ops_audit.jsonl' }));
+    api.externalValidateMulti.and.returnValue(
+      of({ id: 'm1', kind: 'external_validate_multi', status: 'queued', message: '', result: {}, log_tail: [] })
+    );
+    api.drift.and.returnValue(
+      of({ id: 'd1', kind: 'drift', status: 'queued', message: '', result: {}, log_tail: [] })
+    );
     api.reportsSummary.and.returnValue(
       of({
         metrics: { roc_auc: 0.81, pr_auc: 0.62 },

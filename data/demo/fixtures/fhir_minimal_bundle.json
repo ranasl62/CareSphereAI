@@ -1,0 +1,38 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"resource": {"resourceType": "Patient", "id": "p101"}},
+    {"resource": {"resourceType": "Patient", "id": "p102"}},
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "subject": {"reference": "Patient/p101"},
+        "effectiveDateTime": "2020-03-01",
+        "valueQuantity": {"value": 118.0, "unit": "mg/dL"}
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "subject": {"reference": "Patient/p102"},
+        "effectiveDateTime": "2020-04-15",
+        "valueQuantity": {"value": 145.0, "unit": "mg/dL"}
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Condition",
+        "subject": {"reference": "Patient/p102"},
+        "code": {"text": "Type 2 diabetes"}
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-ignored",
+        "subject": {"reference": "Patient/p101"}
+      }
+    }
+  ]
+}

@@ -73,8 +73,8 @@
     <section class="section" id="b-start">
       <h2>B. Start the stack</h2>
       <p>Local one-command start (recommended for courses and labs):</p>
-      <pre><code>git clone https://github.com/ranasl62/ehr-chronic-disease-risk-prediction.git
-cd ehr-chronic-disease-risk-prediction
+      <pre><code>git clone https://github.com/ranasl62/ehr-risk-framework.git
+cd ehr-risk-framework
 docker compose up --build
 # UI  http://127.0.0.1:8080
 # API http://127.0.0.1:8000/docs</code></pre>
@@ -300,7 +300,7 @@ docker compose up --build
         <li>Local Compose: leave <code>API_ENDPOINT</code> empty — nginx proxies <code>/v1</code> to <code>api</code>.</li>
         <li>Split deploy: set both env vars as above; same-origin <code>/v1</code> on the UI host alone will not work.</li>
       </ul>
-      <p class="muted"><a href="/docker-images">Docker images</a> · <a href="https://github.com/ranasl62/ehr-chronic-disease-risk-prediction/blob/main/INSTALLATION.md">INSTALLATION.md</a></p>
+      <p class="muted"><a href="/docker-images">Docker images</a> · <a href="https://github.com/ranasl62/ehr-risk-framework/blob/main/INSTALLATION.md">INSTALLATION.md</a></p>
     </section>
 
     <section class="section" id="n-limits">

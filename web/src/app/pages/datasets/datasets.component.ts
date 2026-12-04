@@ -28,7 +28,7 @@ export class DatasetsComponent implements OnInit {
   private readonly router = inject(Router);
   readonly prefs = inject(UiPrefsService);
 
-  tab = signal<'browse' | 'file' | 'form' | 'sql'>('browse');
+  tab = signal<'browse' | 'file' | 'path' | 'form' | 'sql'>('browse');
   datasets = signal<DatasetInfo[]>([]);
   /** Active row for health / train (single). */
   selected = signal<DatasetInfo | null>(null);
@@ -57,13 +57,37 @@ export class DatasetsComponent implements OnInit {
   sqlText = 'SELECT * FROM patients LIMIT 100';
   sqlUrl = '';
   sqlName = 'sql_import.csv';
+  /** Server-side registration for large extracts already under the project. */
+  pathRegister = 'data/uploads/large_extract.csv';
+  pathDestName = '';
+  pathCopy = true;
 
   ngOnInit(): void {
     this.reload();
   }
 
-  setTab(t: 'browse' | 'file' | 'form' | 'sql'): void {
+  setTab(t: 'browse' | 'file' | 'path' | 'form' | 'sql'): void {
     this.tab.set(t);
+  }
+
+  submitFromPath(): void {
+    this.error.set(null);
+    this.message.set(null);
+    this.api
+      .registerFromPath({
+        path: this.pathRegister.trim(),
+        copy_to_uploads: this.pathCopy,
+        name: this.pathDestName.trim() || null,
+      })
+      .subscribe({
+        next: (meta) => {
+          const path = (meta as { path?: string })?.path || this.pathRegister;
+          this.message.set(`Registered ${path}`);
+          this.setTab('browse');
+          this.reload();
+        },
+        error: (e) => this.error.set(e?.error?.detail || e.message),
+      });
   }
 
   showDemoDatasets(): boolean {

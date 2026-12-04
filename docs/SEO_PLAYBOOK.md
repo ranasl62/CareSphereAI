@@ -4,7 +4,7 @@ Canonical docs site: **https://ehr.larucare.com/**
 Live demo (workbench): **https://ehr-risk-framework.larucare.com/**  
 (Free demo server — may be slow; try with small data. Run locally or on your own server for larger workloads.)  
 Live API: **https://ehr-api.larucare.com/**  
-GitHub: https://github.com/ranasl62/ehr-chronic-disease-risk-prediction  
+GitHub: https://github.com/ranasl62/ehr-risk-framework  
 
 Catchphrase (use as tagline / anchor text):  
 **An open-source framework for leakage-safe, calibrated, and explainable EHR risk prediction.**

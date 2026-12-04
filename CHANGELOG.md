@@ -4,6 +4,17 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Trust / security / fairness
+
+- `SECURITY.md` + `docs/threat_model.md`; demo hardening notes in `.env.example`
+- `openhealth.safe_serialize` — pickle warnings, SHA-256 sidecar, checked load
+- `openhealth.resilience` — artifact hash verify, tabular noise stress, educational membership probe
+- Jobs/API: `POST /v1/jobs/resilience-audit`, `GET /v1/reports/resilience`; CLI `ehr-ai resilience`
+- Fairlearn bridge (`fairness/fairlearn_bridge.py`) + group calibration table; fairness job uses bridge
+- Packaging: `pyproject.toml`, pinned `requirements.txt`, extras `[fairness]` / `[sql]` / `[lightgbm]`
+- Trust pack includes `resilience_report.json` / `fairness_report.json`
+- CI: resilience CLI smoke + dedicated **e2e** job (`tests/test_e2e_features.py` incl. fairness+resilience)
+
 ### Benchmarking and real data
 
 - Config-driven local benchmark (`config/benchmark.yaml`, `ehr-ai benchmark` / `make benchmark`) with patient-level train/val/test splits, AUROC/AUPRC/F1/precision/recall/specificity/Brier/ECE, confusion matrices, optional bootstrap CIs and subgroup slices, JSON/CSV/plots under `reports/benchmark/`

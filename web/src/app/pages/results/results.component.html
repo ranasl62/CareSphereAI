@@ -6,7 +6,10 @@
     <button type="button" class="btn" (click)="reload()">Refresh</button>
     <button type="button" class="btn primary" [disabled]="busy()" (click)="runShap()">Generate SHAP</button>
     <button type="button" class="btn" [disabled]="busy()" (click)="runFairness()">Run fairness</button>
+    <button type="button" class="btn" [disabled]="busy()" (click)="runDrift()">Run drift (PSI)</button>
     <button type="button" class="btn" [disabled]="busy()" (click)="loadThresholds()">Threshold table</button>
+    <button type="button" class="btn" [disabled]="busy()" (click)="loadRegistry()">Registry</button>
+    <button type="button" class="btn" [disabled]="busy()" (click)="loadDataOpsAudit()">Data-ops audit</button>
     <a class="btn" [href]="zipUrl()" download="ehr_risk_results_pack.zip">Download results ZIP</a>
     <a class="btn" [href]="methodsMdUrl()" download="methods.md">Download methods.md</a>
     <label class="chk inline">
@@ -160,6 +163,15 @@
           </select>
         </label>
         <button type="button" class="btn" [disabled]="busy()" (click)="runExternalValidate()">Run external validate</button>
+        <h4>Multi-site protocol</h4>
+        <p class="muted">JSON list of site objects (site_id + path). Frozen schema hash across sites.</p>
+        <label>Sites JSON
+          <textarea [(ngModel)]="multiSiteJson" name="multiSiteJson" rows="4"></textarea>
+        </label>
+        <button type="button" class="btn" [disabled]="busy()" (click)="runMultiSiteValidate()">Run multi-site validate</button>
+        @if (multiSiteSummary()) {
+          <pre class="mini">{{ multiSiteSummary() | json }}</pre>
+        }
       </div>
       @if (sr.metrics) {
         <pre class="mini">{{ sr.metrics | json }}</pre>
@@ -217,8 +229,66 @@
       />
     }
 
+    <h2>Drift / PSI</h2>
+    <p class="muted">Compare reference vs current cohort score distributions (research monitoring).</p>
+    <label>Reference path
+      <input type="text" [(ngModel)]="driftRefPath" name="driftRefPath" />
+    </label>
+    <label>Current path
+      <input type="text" [(ngModel)]="driftCurPath" name="driftCurPath" />
+    </label>
+    @if (driftReport(); as dr) {
+      <p class="muted">
+        Score PSI={{ dr['score_psi'] }} ({{ dr['score_psi_band'] }}) ·
+        n_ref={{ dr['n_reference'] }} · n_cur={{ dr['n_current'] }}
+      </p>
+    }
+
+    <h2>Model registry</h2>
+    <p class="muted">Checksum gate on promote; one-step rollback to previous active artifact.</p>
+    @if (registry(); as reg) {
+      <p class="muted">
+        active={{ reg['active_run_id'] || '—' }} ·
+        checksum_ok={{ reg['checksum_matches_registry'] }} ·
+        can_rollback={{ reg['can_rollback'] }}
+      </p>
+      <button type="button" class="btn" [disabled]="busy() || !reg['can_rollback']" (click)="rollbackRegistry()">
+        Rollback active model
+      </button>
+    } @else {
+      <p class="muted">Click Registry to load status.</p>
+    }
+
+    <h2>Data-ops audit</h2>
+    <p class="muted">Import / delete / promote log (<code>reports/data_ops_audit.jsonl</code>).</p>
+    @if (dataOpsAudit().length) {
+      <div class="runs-scroll">
+        <table class="runs-table">
+          <thead>
+            <tr><th>When</th><th>Kind</th><th>Actor</th><th>Message</th></tr>
+          </thead>
+          <tbody>
+            @for (e of dataOpsAudit(); track e['ts'] + e['kind'] + e['message']) {
+              <tr>
+                <td>{{ e['ts'] }}</td>
+                <td>{{ e['kind'] }}</td>
+                <td>{{ e['actor'] }}</td>
+                <td>{{ e['message'] }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="muted">No audit entries loaded yet. Click Data-ops audit.</p>
+    }
+
     <h2>Fairness (group metrics)</h2>
     <p class="muted">Age-band or aligned group CSV metrics from the fairness job — not ZIP-only.</p>
+    <label class="chk inline">
+      <input type="checkbox" [(ngModel)]="fairnessRequireGroups" name="fairnessRequireGroups" />
+      Require groups (fail job if subgroups missing)
+    </label>
     @if (fairness()?.skipped) {
       <p class="muted">Skipped: {{ fairness()?.reason }}</p>
     } @else if (fairnessRows.length) {

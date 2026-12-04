@@ -23,13 +23,13 @@
         <a href="/api">API</a>
         <a href="/data">Data</a>
         <a href="/cite">Cite &amp; feedback</a>
-        <a class="btn btn-primary" href="https://github.com/ranasl62/ehr-chronic-disease-risk-prediction">GitHub</a>
+        <a class="btn btn-primary" href="https://github.com/ranasl62/ehr-risk-framework">GitHub</a>
       </nav>
     </div>
   </header>
   <main id="main">
     <h1 style="font-family:var(--display);font-size:2rem;margin:0 0 0.5rem">API overview</h1>
-    <p class="muted">Interactive docs: <a href="http://127.0.0.1:8000/docs">http://127.0.0.1:8000/docs</a> when running locally. Optional <code>X-API-Key</code> when <code>API_KEY</code> is set.</p>
+    <p class="muted">Interactive docs: <a href="http://127.0.0.1:8000/docs">http://127.0.0.1:8000/docs</a> when running locally. Optional <code>X-API-Key</code> when <code>API_KEY</code> / <code>API_KEY_READONLY</code> is set.</p>
 
     <section class="section">
       <h2>Core inference</h2>
@@ -42,6 +42,8 @@
           <tr><td>GET</td><td><code>/v1/model/schema</code></td><td>Feature columns + stats</td></tr>
           <tr><td>GET</td><td><code>/v1/model/metrics</code></td><td>Hold-out metrics</td></tr>
           <tr><td>POST</td><td><code>/v1/predict</code></td><td>Risk + optional explanation</td></tr>
+          <tr><td>POST</td><td><code>/v1/predict/batch</code></td><td>Score feature CSV cohort</td></tr>
+          <tr><td>POST</td><td><code>/v1/predict/from-events</code></td><td>Events → features → score</td></tr>
         </tbody>
       </table>
     </section>
@@ -52,12 +54,14 @@
         <thead><tr><th>Area</th><th>Endpoints</th></tr></thead>
         <tbody>
           <tr><td>Workspace</td><td><code>/v1/workspace/status</code>, <code>/v1/workspace/config</code></td></tr>
-          <tr><td>Datasets</td><td>list, health, profile, upload, from-form, from-sql</td></tr>
-          <tr><td>Jobs</td><td>train, compare, leakage-audit, shap, fairness, hpo; get/list/cancel job</td></tr>
-          <tr><td>Reports</td><td>summary, fairness, thresholds, file, ZIP</td></tr>
+          <tr><td>Datasets</td><td>list, health, profile, upload, from-path, from-form, from-sql, from-fhir, from-omop</td></tr>
+          <tr><td>Jobs</td><td>train, compare, leakage-audit, shap, fairness, hpo, drift, external-validate, external-validate-multi; get/list/cancel</td></tr>
+          <tr><td>Reports</td><td>summary, fairness, thresholds, drift, multi-site-validation, resilience, file, ZIP</td></tr>
+          <tr><td>Registry / audit</td><td><code>/v1/registry</code>, <code>/v1/registry/rollback</code>, <code>/v1/audit/data-ops</code></td></tr>
           <tr><td>Tasks / events / runs</td><td>task presets, event log, list/detail/promote run</td></tr>
         </tbody>
       </table>
+      <p class="muted">Real-use gap closures: <a href="../REAL_USE_GAPS.md">REAL_USE_GAPS.md</a>.</p>
     </section>
 
     <section class="section">

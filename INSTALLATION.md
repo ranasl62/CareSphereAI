@@ -9,8 +9,8 @@ Works on Windows, macOS, and Linux with Docker Desktop / Engine. Requires **Dock
 ### Build from source
 
 ```bash
-git clone https://github.com/ranasl62/ehr-chronic-disease-risk-prediction.git
-cd ehr-chronic-disease-risk-prediction
+git clone https://github.com/ranasl62/ehr-risk-framework.git
+cd ehr-risk-framework
 docker compose up --build
 # equivalent: make researcher-up
 # background: make researcher-up-d
@@ -24,8 +24,8 @@ Images are published to **Docker Hub** by the [`publish-images`](.github/workflo
 docker pull ranasl62/ehr-risk-api:latest
 docker pull ranasl62/ehr-risk-web:latest
 
-git clone https://github.com/ranasl62/ehr-chronic-disease-risk-prediction.git
-cd ehr-chronic-disease-risk-prediction
+git clone https://github.com/ranasl62/ehr-risk-framework.git
+cd ehr-risk-framework
 docker compose -f docker-compose.yml -f docker-compose.publish.yml pull
 docker compose -f docker-compose.yml -f docker-compose.publish.yml up
 # equivalent: make researcher-up-pull

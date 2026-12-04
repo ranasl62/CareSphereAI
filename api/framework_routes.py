@@ -5,10 +5,17 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, Field  # Field used by job bodies
 
-from api.jobs import cancel_job, run_fairness_job, submit_job, _job_public
+from api.jobs import (
+    cancel_job,
+    run_drift_job,
+    run_fairness_job,
+    run_resilience_job,
+    submit_job,
+    _job_public,
+)
 from api.security import require_api_key_if_configured
 from utils.config import PROJECT_ROOT
 from utils.json_safe import json_safe
@@ -82,11 +89,19 @@ class OmopImportBody(BaseModel):
     measurement: list[dict[str, Any]] | None = None
     condition_occurrence: list[dict[str, Any]] | None = None
     name: str = "omop_import.csv"
+    strict: bool = Field(
+        default=False,
+        description="When true, refuse imports that drop rows or lack value_as_number",
+    )
 
 
 class FhirImportBody(BaseModel):
     bundle: dict[str, Any] | list[Any]
     name: str = "fhir_import.csv"
+    strict: bool = Field(
+        default=False,
+        description="When true, refuse Observations without valueQuantity.value",
+    )
 
 
 class WorklistBody(BaseModel):
@@ -97,6 +112,27 @@ class WorklistBody(BaseModel):
 class FairnessJobBody(BaseModel):
     groups_path: str | None = None
     group_column: str = "age_band"
+    require_groups: bool = Field(
+        default=False,
+        description="When true, fail the job if subgroups cannot be computed (no silent skip)",
+    )
+
+
+class ResilienceJobBody(BaseModel):
+    run_id: str | None = None
+    noise_std: float = 0.1
+    n_repeats: int = Field(default=3, ge=1, le=20)
+    random_state: int = 0
+
+
+class DriftJobBody(BaseModel):
+    """Compare a reference cohort to a new extract (PSI on scores / features)."""
+
+    reference_path: str = Field(..., description="Project-relative reference CSV")
+    current_path: str = Field(..., description="Project-relative current/new cohort CSV")
+    score_column: str | None = "risk_probability"
+    include_feature_psi: bool = True
+    n_bins: int = Field(default=10, ge=2, le=50)
 
 
 @router.post("/datasets/map-preview")
@@ -195,6 +231,14 @@ def get_events(limit: int = 50, _: bool = AuthDep):
     return {"events": list_events(limit=limit)}
 
 
+@router.get("/audit/data-ops")
+def get_data_ops_audit(limit: int = 100, _: bool = AuthDep):
+    """Reviewable import/delete/promote log (`reports/data_ops_audit.jsonl`)."""
+    from openhealth.data_audit import recent_data_audit
+
+    return {"entries": recent_data_audit(limit=limit), "path": "reports/data_ops_audit.jsonl"}
+
+
 @router.get("/runs")
 def get_runs(limit: int = 30, _: bool = AuthDep):
     from openhealth.runs import list_runs
@@ -214,12 +258,64 @@ def get_run_detail(run_id: str, _: bool = AuthDep):
         raise HTTPException(status_code=400, detail=str(e)) from e
 
 
+class PromoteBody(BaseModel):
+    expected_sha256: str | None = Field(
+        default=None,
+        description="Optional checksum gate; defaults to trust_pack model.pkl sha256 when present",
+    )
+
+
 @router.post("/runs/{run_id}/promote")
-def promote_run_route(run_id: str, _: bool = AuthDep):
+def promote_run_route(
+    run_id: str,
+    request: Request,
+    body: PromoteBody | None = None,
+    _: bool = AuthDep,
+):
+    from openhealth.data_audit import actor_from_api_key, append_data_audit
     from openhealth.runs import promote_run
 
     try:
-        return json_safe(promote_run(run_id))
+        out = promote_run(
+            run_id,
+            expected_sha256=(body.expected_sha256 if body else None),
+        )
+        append_data_audit(
+            "run_promoted",
+            f"Promoted run {run_id}",
+            actor=actor_from_api_key(request.headers.get("X-API-Key")),
+            run_id=run_id,
+            model_path=out.get("model_path") if isinstance(out, dict) else None,
+            sha256=out.get("sha256") if isinstance(out, dict) else None,
+        )
+        return json_safe(out)
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+
+@router.get("/registry")
+def get_registry(_: bool = AuthDep):
+    from openhealth.registry import registry_status
+
+    return json_safe(registry_status())
+
+
+@router.post("/registry/rollback")
+def registry_rollback(request: Request, _: bool = AuthDep):
+    from openhealth.data_audit import actor_from_api_key, append_data_audit
+    from openhealth.registry import rollback_active
+
+    try:
+        out = rollback_active()
+        append_data_audit(
+            "model_rollback",
+            "Rolled back active model",
+            actor=actor_from_api_key(request.headers.get("X-API-Key")),
+            **{k: out.get(k) for k in ("restored_from", "sha256", "active_run_id")},
+        )
+        return json_safe(out)
     except FileNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
     except ValueError as e:
@@ -300,13 +396,83 @@ def start_fairness(body: FairnessJobBody, _: bool = AuthDep):
     return _job_public(rec)
 
 
+@router.post("/jobs/resilience-audit")
+def start_resilience(body: ResilienceJobBody | None = None, _: bool = AuthDep):
+    """Research-only model integrity stress test (not a cybersecurity product)."""
+    params = (body or ResilienceJobBody()).model_dump()
+    try:
+        rec = submit_job("resilience_audit", lambda r: run_resilience_job(r, params))
+    except RuntimeError as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    return _job_public(rec)
+
+
+@router.post("/jobs/drift")
+def start_drift(body: DriftJobBody, _: bool = AuthDep):
+    """Population stability (PSI) between reference and current cohort CSVs."""
+    params = body.model_dump()
+    try:
+        _resolve_under_project(params["reference_path"])
+        _resolve_under_project(params["current_path"])
+    except HTTPException:
+        raise
+    try:
+        rec = submit_job("drift", lambda r: run_drift_job(r, params))
+    except RuntimeError as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    return _job_public(rec)
+
+
+@router.get("/reports/resilience")
+def get_resilience_report(_: bool = AuthDep):
+    import json
+
+    from utils.config import REPORTS_DIR
+
+    path = REPORTS_DIR / "resilience_report.json"
+    if not path.is_file():
+        return {"present": False, "reason": "no resilience_report.json yet"}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"invalid resilience report: {e}") from e
+    return {"present": True, **json_safe(data)}
+
+
+@router.get("/reports/drift")
+def get_drift_report(_: bool = AuthDep):
+    import json
+
+    from utils.config import REPORTS_DIR
+
+    path = REPORTS_DIR / "drift_report.json"
+    if not path.is_file():
+        return {"present": False, "reason": "no drift_report.json yet"}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"invalid drift report: {e}") from e
+    return {"present": True, **json_safe(data)}
+
+
 @router.post("/datasets/from-omop")
-def from_omop(body: OmopImportBody, _: bool = AuthDep):
+def from_omop(body: OmopImportBody, request: Request, _: bool = AuthDep):
     from openhealth.adapters import import_omop_payload
+    from openhealth.data_audit import actor_from_api_key, append_data_audit
     from openhealth.events import emit
 
     try:
-        meta = import_omop_payload(body.model_dump(), name=body.name)
+        payload = body.model_dump()
+        strict = bool(payload.pop("strict", False))
+        payload.pop("name", None)
+        meta = import_omop_payload(payload, name=body.name, strict=strict)
+        append_data_audit(
+            "dataset_imported",
+            "OMOP import",
+            actor=actor_from_api_key(request.headers.get("X-API-Key")),
+            path=meta.get("path"),
+            source_type="omop",
+        )
         emit("dataset_imported", "OMOP import", path=meta.get("path"), source_type="omop")
         return json_safe(meta)
     except Exception as e:
@@ -314,12 +480,20 @@ def from_omop(body: OmopImportBody, _: bool = AuthDep):
 
 
 @router.post("/datasets/from-fhir")
-def from_fhir(body: FhirImportBody, _: bool = AuthDep):
+def from_fhir(body: FhirImportBody, request: Request, _: bool = AuthDep):
     from openhealth.adapters import import_fhir_payload
+    from openhealth.data_audit import actor_from_api_key, append_data_audit
     from openhealth.events import emit
 
     try:
-        meta = import_fhir_payload(body.bundle, name=body.name)
+        meta = import_fhir_payload(body.bundle, name=body.name, strict=body.strict)
+        append_data_audit(
+            "dataset_imported",
+            "FHIR import",
+            actor=actor_from_api_key(request.headers.get("X-API-Key")),
+            path=meta.get("path"),
+            source_type="fhir",
+        )
         emit("dataset_imported", "FHIR import", path=meta.get("path"), source_type="fhir")
         return json_safe(meta)
     except Exception as e:

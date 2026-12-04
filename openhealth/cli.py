@@ -224,6 +224,28 @@ def _cmd_ingest(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_resilience(args: argparse.Namespace) -> int:
+    from openhealth.resilience.report import build_resilience_report, write_resilience_report
+    from utils.config import MODEL_PATH
+
+    artifact = Path(args.artifact or MODEL_PATH)
+    trust = Path(args.trust_pack) if args.trust_pack else (REPORTS_DIR / "trust_pack.json")
+    report = build_resilience_report(
+        artifact_path=artifact,
+        trust_pack_path=trust if trust.is_file() else None,
+        noise_std=args.noise_std,
+        n_repeats=args.n_repeats,
+    )
+    out = Path(args.out or (REPORTS_DIR / "resilience_report.json"))
+    if not out.is_absolute():
+        out = PROJECT_ROOT / out
+    write_resilience_report(report, out)
+    print(f"Resilience report (research-only) → {out}")
+    gap = (report.get("membership_probe") or {}).get("abs_gap")
+    print(f"  membership abs_gap={gap}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
         prog="ehr-ai",
@@ -290,6 +312,17 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--format", choices=["longitudinal", "tabular"], default="longitudinal")
     s.add_argument("--source-type", default="byo")
     s.set_defaults(func=_cmd_ingest)
+
+    s = sub.add_parser(
+        "resilience",
+        help="Research-only integrity stress test (noise / membership probe)",
+    )
+    s.add_argument("--artifact", default=None)
+    s.add_argument("--trust-pack", default=None)
+    s.add_argument("--noise-std", type=float, default=0.1)
+    s.add_argument("--n-repeats", type=int, default=3)
+    s.add_argument("--out", default=None)
+    s.set_defaults(func=_cmd_resilience)
 
     args = p.parse_args(argv)
     if args.command == "train" and not args.data and not args.task:

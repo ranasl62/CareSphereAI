@@ -10,7 +10,7 @@ FROM python:3.11-slim
 
 LABEL org.opencontainers.image.title="ehr-risk-api" \
       org.opencontainers.image.description="EHR Risk Framework FastAPI + training image" \
-      org.opencontainers.image.source="https://github.com/ranasl62/ehr-chronic-disease-risk-prediction" \
+      org.opencontainers.image.source="https://github.com/ranasl62/ehr-risk-framework" \
       org.opencontainers.image.licenses="MIT"
 
 WORKDIR /app

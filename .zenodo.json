@@ -26,7 +26,7 @@
   "related_identifiers": [
     {
       "relation": "isSupplementTo",
-      "identifier": "https://github.com/ranasl62/ehr-chronic-disease-risk-prediction",
+      "identifier": "https://github.com/ranasl62/ehr-risk-framework",
       "resource_type": "software"
     }
   ],
