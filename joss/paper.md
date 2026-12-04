@@ -19,15 +19,15 @@ affiliations:
   - name: Maharishi International University, Fairfield, Iowa, United States
     index: 1
     ror: 00qv5rb32
-date: 13 August 2026
+date: 4 December 2026
 bibliography: paper.bib
 ---
 
 # Summary
 
-EHR Risk Framework is open research software for building and checking **horizon-based binary risk models** from longitudinal, tabular electronic health record (EHR) extracts. A typical task asks, at a defined index time, whether an outcome occurs within a later window (for example a chronic-disease or readmission-style horizon). In ad-hoc notebooks that question is easy to answer incorrectly: post-index events enter features, the same patient appears in train and test, and only ranking metrics are reported [@kaufman2012leakage; @davis2023label; @goldstein2017opportunities].
+EHR Risk Framework (v1.1.1) is open research software for building and checking **horizon-based binary risk models** from longitudinal, tabular electronic health record (EHR) extracts. A typical task asks, at a defined index time, whether an outcome occurs within a later window (for example a chronic-disease or readmission-style horizon). In ad-hoc notebooks that question is easy to answer incorrectly: post-index events enter features, the same patient appears in train and test, and only ranking metrics are reported [@kaufman2012leakage; @davis2023label; @goldstein2017opportunities].
 
-The software makes a small contract hard to skip. Features are truncated at index time; labels are taken only from the post-index horizon; splits are patient-disjoint; a leakage audit fails closed when post-index feature events appear. Training covers logistic regression, random forest, and XGBoost, with optional isotonic calibration and routine Brier score and expected calibration error (ECE) [@niculescu2005predicting; @pedregosa2011scikit; @van2019calibration]. SHAP attributions and exploratory fairness summaries are ordinary jobs that write artifacts, not optional afterthoughts [@lundberg2017unified]. A FastAPI service, Angular workbench, task YAML, and Docker Compose loop support teaching and early methods work.
+The software makes a small contract hard to skip. Features are truncated at index time; labels are taken only from the post-index horizon; splits are patient-disjoint; a leakage audit fails closed when post-index feature events appear. Training covers logistic regression, random forest, and XGBoost, with optional isotonic calibration and routine Brier score and expected calibration error (ECE) [@niculescu2005predicting; @pedregosa2011scikit; @van2019calibration]. SHAP attributions and exploratory fairness summaries are ordinary jobs that write artifacts, not optional afterthoughts [@lundberg2017unified]. A FastAPI service, Angular workbench, task YAML, and Docker Compose loop support teaching and early methods work. Beyond single-row demos, the workbench also supports cohort batch scoring, scoring from longitudinal events, drift (PSI) checks, a filesystem model registry with rollback, multi-site external-validation helpers, resilience/trust-pack artifacts, and optional operator/viewer API keys for shared lab hosts.
 
 The intended users are health-informatics researchers, instructors, and methods analysts who need a fail-closed tabular workbench before they touch credentialed extracts. The software is a **research and education prototype**. It is not a medical device, not Software as a Medical Device (SaMD), and not for patient care. Public deposits contain no protected health information.
 
@@ -60,7 +60,7 @@ The architectural bet is that **integrity defaults beat optional helper scripts*
 
 Calibration is treated as part of evaluation, not as a figure for the appendix. After optional isotonic regression, the software writes Brier score and ECE next to ROC-AUC and PR-AUC [@niculescu2005predicting; @van2019calibration]. SHAP and exploratory fairness jobs write artifacts for the fitted model; they are not certifications of causality or equity [@lundberg2017unified].
 
-Packaging follows a researcher loop rather than a library-only API. Task YAML describes the outcome, horizon, and windows. Training manifests record data hashes and index policy. Docker Compose starts FastAPI and the Angular workbench so a lab or course can import a demo CSV, train, audit, and inspect calibration without assembling a private stack. The Python package name is `openhealth`; the CLI is `ehr-ai`.
+Packaging follows a researcher loop rather than a library-only API. Task YAML describes the outcome, horizon, and windows. Training manifests record data hashes and index policy. Named runs, trust packs, and a filesystem model registry (checksum gate and one-step rollback) keep promotion inspectable. Docker Compose starts FastAPI and the Angular workbench so a lab or course can import a demo or bring-your-own CSV, train, audit, score a cohort, and inspect calibration without assembling a private stack. Optional API keys distinguish operator and read-only viewer roles on shared hosts. The Python package name is `openhealth`; the CLI is `ehr-ai`.
 
 What we refused also matters. LSTM, Transformer, and multimodal foundation models are explicit non-goals. FHIR/OMOP adapters are subset importers, not full servers. Default demos are synthetic or teaching CSVs. Credentialed corpora such as MIMIC are never redistributed and are not scored in this paper.
 
@@ -69,8 +69,10 @@ What we refused also matters. LSTM, Transformer, and multimodal foundation model
 - Index/horizon feature construction with fail-closed leakage audit and patient-disjoint splits.
 - Logistic regression, random forest, and XGBoost, with optional isotonic calibration and Brier/ECE reporting.
 - SHAP explanations and exploratory fairness summaries as durable run artifacts.
-- Task YAML, named experiment runs, and SHA-256 manifests for re-runs.
-- FastAPI + Angular research workbench, Docker images, public documentation, and a hosted research demo.
+- Task YAML, named experiment runs, SHA-256 manifests, trust packs, and registry promote/rollback.
+- Cohort batch scoring and events-to-features scoring paths for bring-your-own extracts.
+- Drift (population stability) jobs, multi-site external-validation helpers, and research-only resilience checks.
+- FastAPI + Angular research workbench, Docker images, optional lab API-key roles, public documentation, and a hosted research demo.
 - MIT license; model card and limitations documents that state non-goals.
 
 # Research impact statement
@@ -81,7 +83,7 @@ No third-party published analyses, named clinical users, or credentialed AUCs ar
 
 # AI usage disclosure
 
-Generative AI tools (Cursor / Composer) assisted with drafting this JOSS paper from existing repository documentation and a longer unpublished methods manuscript. The author reviewed, edited, and takes responsibility for every claim, citation, and limitation statement. Core design decisions—index/horizon truncation, fail-closed audit, calibration-first evaluation, and the research-only scope—were made by the author. No AI tool was used to invent empirical results, users, or credentialed evaluations.
+Generative writing tools assisted with drafting and copy-editing this JOSS paper from existing repository documentation and a longer unpublished methods manuscript. The author reviewed, edited, and takes responsibility for every claim, citation, and limitation statement. Core design decisions—index/horizon truncation, fail-closed audit, calibration-first evaluation, and the research-only scope—were made by the author. No generative tool was used to invent empirical results, users, or credentialed evaluations.
 
 # Acknowledgements
 

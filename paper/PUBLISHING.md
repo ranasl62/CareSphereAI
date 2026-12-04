@@ -34,6 +34,20 @@ Zenodo minted two identifiers for the same deposit family:
 
 JOSS will later ask for a tagged release archive at acceptance; that may mint a newer version DOI under the same concept DOI.
 
+## In-repo completion (2026-12-04)
+
+| Deliverable | Status |
+|-------------|--------|
+| Short JOSS manuscript [`joss/paper.md`](../joss/paper.md) refreshed for v1.1.1 + real-use workbench surfaces | **Done** |
+| Bibliography [`joss/paper.bib`](../joss/paper.bib) | **Done** (all cites resolve) |
+| Citeable PDF [`joss/paper.pdf`](../joss/paper.pdf) | **Done** (Pandoc) |
+| Scope honesty (no SaMD / no credentialed AUCs / no invented users) | **Done** |
+| arXiv upload of the short PDF | **Human next** |
+| JOSS portal submit | **Human after ~2026-09-29** (6-month public-history gate) |
+| Long BMC draft submit | **Do not** — deferred |
+
+See also [`joss/README.md`](../joss/README.md).
+
 ## JOSS pre-review gates (human)
 
 1. **Six-month public history.** First commits are 2026-03-29. Do not submit to JOSS before **~29 September 2026** or expect a “not yet” desk reject on that gate.
@@ -43,7 +57,7 @@ JOSS will later ask for a tagged release archive at acceptance; that may mint a 
 
 ## arXiv (do not block on JOSS)
 
-Post a PDF of `joss/paper.md` (or an Inara/Pandoc build) to arXiv for a **dated public cite** even before JOSS accept. JOSS allows preprints. Likely categories: `cs.LG` or `cs.SE` (endorsement may be required for first-time submitters). Do **not** upload the 8.5k BMC draft as the preprint.
+Post [`joss/paper.pdf`](../joss/paper.pdf) (or rebuild from `joss/paper.md` with Pandoc/Inara) to arXiv for a **dated public cite** even before JOSS accept. JOSS allows preprints. Likely categories: `cs.LG` or `cs.SE` (endorsement may be required for first-time submitters). Do **not** upload the 8.5k BMC draft as the preprint.
 
 ## Optional later
 
