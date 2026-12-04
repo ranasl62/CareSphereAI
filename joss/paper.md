@@ -1,5 +1,5 @@
 ---
-title: 'EHR Risk Framework: open software for leakage-aware tabular risk prediction'
+title: 'EHR Risk Framework: open software for leakage-aware risk prediction and model resilience'
 tags:
   - Python
   - electronic health records
@@ -7,6 +7,7 @@ tags:
   - temporal leakage
   - calibration
   - explainable AI
+  - model resilience
   - research software
   - health informatics
 authors:
@@ -27,7 +28,7 @@ bibliography: paper.bib
 
 EHR Risk Framework (v1.1.1) is research software for binary risk prediction on longitudinal tabular extracts from electronic health records (EHRs). The Python package is `openhealth`; the command-line interface is `ehr-ai`. Given an index time for each patient, the usual question is whether an outcome occurs within a later horizon (for example a chronic-disease or readmission window). In practice that question is easy to answer incorrectly: features may include events after the index, the same patient may appear in both training and test sets, and evaluation may stop at ranking metrics such as ROC-AUC [@kaufman2012leakage; @davis2023label; @goldstein2017opportunities].
 
-The software treats the prediction-time contract as part of the default pipeline. Features are built only from data available at or before the index. Labels are taken from the open interval after the index through the horizon. Train and test partitions are patient-disjoint when patient-level claims are intended. A leakage-audit job counts post-index feature events and fails the run when that count is nonzero. Supported learners include logistic regression, random forest, and XGBoost, with optional isotonic calibration and reporting of Brier score and expected calibration error (ECE) alongside discrimination metrics [@niculescu2005predicting; @pedregosa2011scikit; @van2019calibration]. Optional SHAP and fairness jobs write artifacts next to the metrics [@lundberg2017unified]. A FastAPI backend, Angular front end, and Docker Compose stack provide a small research workbench for import, training, audit, cohort scoring, drift checks, a filesystem model registry with rollback, and related trust and resilience reports.
+The software treats the prediction-time contract as part of the default pipeline. Features are built only from data available at or before the index. Labels are taken from the open interval after the index through the horizon. Train and test partitions are patient-disjoint when patient-level claims are intended. A leakage-audit job counts post-index feature events and fails the run when that count is nonzero. Supported learners include logistic regression, random forest, and XGBoost, with optional isotonic calibration and reporting of Brier score and expected calibration error (ECE) alongside discrimination metrics [@niculescu2005predicting; @pedregosa2011scikit; @van2019calibration]. Optional SHAP and fairness jobs write artifacts next to the metrics [@lundberg2017unified]. A FastAPI backend, Angular front end, and Docker Compose stack provide a small research workbench for import, training, audit, cohort scoring, drift checks, a filesystem model registry with rollback, and trust packs. Related model-resilience jobs check artifact checksums against those packs, run simple tabular noise stress tests, and write an educational membership-gap probe. These jobs support research integrity work; they are not a cybersecurity product.
 
 The package is intended for research and teaching. It is not a medical device, not software as a medical device (SaMD), and not for patient care. Public deposits contain no protected health information.
 
@@ -52,9 +53,9 @@ EHR Risk Framework was developed as a separate package because those projects so
 
 The main design choice is to treat temporal integrity as a default rather than an optional checklist. Rows after the index are dropped before feature aggregation. Labels are restricted to $(t_{\mathrm{index}}, t_{\mathrm{index}}+H]$. Patient identifiers do not cross the train and test cut when a patient-level claim is intended. The leakage-audit job shares the same interface as training and stops the run when post-index feature events are found.
 
-Calibration is treated as part of evaluation. After optional isotonic regression, Brier score and ECE are reported with ROC-AUC and PR-AUC [@niculescu2005predicting; @van2019calibration]. SHAP and fairness jobs write files for inspection; they do not certify causal effects or equity outcomes [@lundberg2017unified]. Task definitions, training manifests, named runs, checksum-gated registry promotion, and Docker Compose packaging are there so a lab can repeat a run and inspect what was promoted. The workbench also supports cohort batch scoring and events-to-features scoring for early methods work.
+Calibration is treated as part of evaluation. After optional isotonic regression, Brier score and ECE are reported with ROC-AUC and PR-AUC [@niculescu2005predicting; @van2019calibration]. SHAP and fairness jobs write files for inspection; they do not certify causal effects or equity outcomes [@lundberg2017unified]. Task definitions, training manifests, named runs, checksum-gated registry promotion, and Docker Compose packaging are there so a lab can repeat a run and inspect what was promoted. The workbench also supports cohort batch scoring, events-to-features scoring, and the model-resilience reports noted above.
 
-Explicit non-goals include sequence and foundation-model architectures, full FHIR or OMOP servers (subset importers only), redistribution or scoring of credentialed corpora such as MIMIC in this paper, and clinical decision support thresholds.
+Explicit non-goals include sequence and foundation-model architectures, full FHIR or OMOP servers (subset importers only), redistribution or scoring of credentialed corpora such as MIMIC in this paper, clinical decision support thresholds, and operational cybersecurity or cyber-resilience claims beyond the research model-integrity checks described here.
 
 # Research impact statement
 
