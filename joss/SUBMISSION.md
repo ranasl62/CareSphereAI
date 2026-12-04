@@ -1,7 +1,7 @@
 # JOSS submission pack (APC $0)
 
 Submit at: **https://joss.theoj.org/papers/new**  
-Paper path on GitHub: `joss/paper.md`  
+Paper path on GitHub: `paper/paper.md` (also mirrored in `joss/`)  
 Software: https://github.com/ranasl62/ehr-risk-framework  
 
 ## Pre-submit gates (self-check)
@@ -38,7 +38,7 @@ Also included: Conflict of interest; Acknowledgements; References.
 
 - **Software repository:** `https://github.com/ranasl62/ehr-risk-framework`
 - **Paper location:** branch `main`, path `joss/paper.md`
-- **Version suggested:** `1.1.1` (tag `EHR-RISK-FRAMEWORK-1.1.1` / release notes)
+- **Version suggested:** `1.2.0` (tag `v1.2.0`)  
 - **Software archive DOI (cite):** `10.5281/zenodo.21499392` (update after acceptance if JOSS asks for a fresh Zenodo deposit of the review tag)
 - **Author ORCID:** `0009-0005-5996-719X`
 

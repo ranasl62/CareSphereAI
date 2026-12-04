@@ -22,6 +22,15 @@ All notable changes to this project are documented in this file.
 - `ehr-ai ingest` / `scripts/ingest_real_csv.py` validate schema and write `data/processed/` (gitignored)
 - Hold-out metrics now include specificity, NPV, and a confusion matrix; tabular training median-imputes missing values
 
+## [1.2.0] — 2026-12-04
+
+### JOSS release
+
+- Model-resilience jobs (artifact checksum verify, tabular noise stress, educational membership probe)
+- Trust packs, filesystem registry with rollback, drift/multi-site helpers, cohort scoring surfaces
+- JOSS paper pack (`joss/paper.md`), Code of Conduct, community guidelines in CONTRIBUTING
+- Version aligned for JOSS submission
+
 ## [1.1.1] — 2026-08-06
 
 ### PhysioNet packaging
