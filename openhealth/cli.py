@@ -1,4 +1,4 @@
-"""CLI: ehr-ai start | train | evaluate | explain | report | init"""
+"""CLI: ehr-ai start | train | evaluate | benchmark | predict | ingest | explain | report | init"""
 
 from __future__ import annotations
 
@@ -144,6 +144,86 @@ def _cmd_compare(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_benchmark(args: argparse.Namespace) -> int:
+    from preprocessing.data_source import DataSourceError
+    from training.benchmark import run_benchmark
+
+    kinds = [m.strip() for m in args.models.split(",") if m.strip()] if args.models else None
+    try:
+        summary = run_benchmark(
+            config_path=args.config,
+            data_path=args.data,
+            mode=args.mode,
+            models=kinds,
+            seed=args.seed,
+            out_dir=args.out,
+            light=args.light,
+            dataset=args.dataset,
+            download=not args.no_download,
+        )
+    except (DataSourceError, FileNotFoundError, ValueError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    print(f"Selected: {summary.get('selected_model')}")
+    print(f"Artifacts: {summary.get('artifacts_dir')}")
+    return 0
+
+
+def _cmd_predict(args: argparse.Namespace) -> int:
+    import json
+
+    from inference.predict import load_artifact, predict_row
+
+    features: dict = {}
+    try:
+        if args.json:
+            p = Path(args.json)
+            raw = p.read_text(encoding="utf-8") if p.is_file() else args.json
+            loaded = json.loads(raw)
+            if not isinstance(loaded, dict):
+                print("JSON payload must be an object of feature → number", file=sys.stderr)
+                return 1
+            features.update(loaded)
+        for item in args.feature or []:
+            if "=" not in item:
+                print("Each --feature must be KEY=VALUE", file=sys.stderr)
+                return 1
+            key, value = item.split("=", 1)
+            if not key.strip():
+                print("Each --feature must be KEY=VALUE", file=sys.stderr)
+                return 1
+            features[key.strip()] = float(value)
+        if not features:
+            print("predict requires --json and/or --feature KEY=VALUE", file=sys.stderr)
+            return 1
+        out = predict_row(features, load_artifact(args.artifact))
+    except (FileNotFoundError, ValueError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    print(json.dumps(out, indent=2, default=str))
+    return 0
+
+
+def _cmd_ingest(args: argparse.Namespace) -> int:
+    import json
+
+    from preprocessing.data_source import DataSourceError
+    from preprocessing.real_data import ingest_clinical_csv
+
+    try:
+        meta = ingest_clinical_csv(
+            args.input,
+            args.out,
+            data_format=args.format,
+            source_type=args.source_type,
+        )
+    except (DataSourceError, FileNotFoundError, ValueError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    print(json.dumps(meta, indent=2, default=str))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
         prog="ehr-ai",
@@ -185,6 +265,31 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--data", default="data/raw/ehr_data.csv")
     s.add_argument("--calibrate", action="store_true")
     s.set_defaults(func=_cmd_compare)
+
+    s = sub.add_parser("benchmark", help="Reproducible multi-model benchmark with persisted artifacts")
+    s.add_argument("--config", default="config/benchmark.yaml")
+    s.add_argument("--data", default=None, help="CSV path (overrides config/env)")
+    s.add_argument("--mode", default=None, choices=["synthetic", "real", "public", "demo"])
+    s.add_argument("--dataset", default=None, help="When --mode public: uci_heart | pima_diabetes")
+    s.add_argument("--models", default=None, help="Comma-separated kinds, e.g. logreg,xgboost")
+    s.add_argument("--seed", type=int, default=None)
+    s.add_argument("--out", default=None, help="Artifacts directory")
+    s.add_argument("--light", action="store_true", help="Faster smoke: logreg, smaller N, fewer bootstrap draws")
+    s.add_argument("--no-download", action="store_true")
+    s.set_defaults(func=_cmd_benchmark)
+
+    s = sub.add_parser("predict", help="Score one row against a saved artifact")
+    s.add_argument("--artifact", default=None, help="model.pkl path (default MODEL_PATH)")
+    s.add_argument("--json", default=None, help="JSON object or path to a JSON file")
+    s.add_argument("--feature", action="append", default=None, help="KEY=VALUE (repeatable)")
+    s.set_defaults(func=_cmd_predict)
+
+    s = sub.add_parser("ingest", help="Normalize a user CSV onto the training schema")
+    s.add_argument("--input", required=True)
+    s.add_argument("--out", default="data/processed/cohort.csv")
+    s.add_argument("--format", choices=["longitudinal", "tabular"], default="longitudinal")
+    s.add_argument("--source-type", default="byo")
+    s.set_defaults(func=_cmd_ingest)
 
     args = p.parse_args(argv)
     if args.command == "train" and not args.data and not args.task:

@@ -7,7 +7,9 @@ Teaching / CI fixtures only — **not** clinical data and not for patient care.
 | `ehr_data.csv` | Tiny longitudinal demo (~10 patients) for Run demo / smoke tests |
 | `sample_ehr.csv` | Legacy tabular sample |
 
-**Your real data** goes in `data/uploads/` via the Datasets page (never commit PHI).
+**Your real data** goes in `data/uploads/` via the Datasets page or `ehr-ai ingest` into `data/processed/` (never commit PHI).
+
+Tabular schema sample: `sample_ehr.csv` (`patient_id`, `age`, `glucose`, `blood_pressure`, `cholesterol`, `chronic_disease`). Extra numeric columns are kept. Longitudinal minimum: `patient_id`, `timestamp`, plus `label` or `chronic_disease`.
 
 In the workbench: **Datasets → Browse → “Show bundled demo datasets”** can be turned off so only your imports appear.
 

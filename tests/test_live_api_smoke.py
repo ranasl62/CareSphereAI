@@ -18,7 +18,13 @@ API = os.environ.get("EHR_API_BASE", "http://localhost:8000").rstrip("/")
 def _alive() -> bool:
     try:
         with urllib.request.urlopen(f"{API}/health", timeout=2) as r:
-            return r.status == 200
+            if r.status != 200:
+                return False
+            import json
+
+            payload = json.loads(r.read().decode())
+            # Another process may own :8000; require this framework's health shape.
+            return isinstance(payload, dict) and "model_file_present" in payload
     except Exception:
         return False
 

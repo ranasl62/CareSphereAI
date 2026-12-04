@@ -9,6 +9,26 @@ REPORTS_DIR = PROJECT_ROOT / "reports"
 EVALUATION_REPORT_PATH = REPORTS_DIR / "evaluation_report.json"
 FEATURE_IMPORTANCE_PATH = REPORTS_DIR / "feature_importance.json"
 TRAINING_MANIFEST_PATH = REPORTS_DIR / "training_manifest.json"
+BENCHMARK_DIR = REPORTS_DIR / "benchmark"
+
+
+def env_data_mode() -> str:
+    """synthetic | demo | real | public — never inferred from filename alone."""
+    raw = os.environ.get("EHR_DATA_MODE", "").strip().lower()
+    return raw or ""
+
+
+def env_data_path() -> str:
+    return os.environ.get("EHR_DATA_PATH", "").strip()
+
+
+def env_data_format() -> str:
+    raw = os.environ.get("EHR_DATA_FORMAT", "").strip().lower()
+    return raw or ""
+
+
+def env_public_dataset() -> str:
+    return os.environ.get("EHR_PUBLIC_DATASET", "").strip().lower()
 
 
 def resolve_model_path() -> Path:

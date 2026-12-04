@@ -5,6 +5,7 @@ from sklearn.metrics import (
     average_precision_score,
     brier_score_loss,
     classification_report,
+    confusion_matrix,
     f1_score,
     precision_recall_curve,
     precision_score,
@@ -148,16 +149,30 @@ def evaluate_binary(
         pr_auc = float(average_precision_score(y_test, y_prob))
     ece = expected_calibration_error(y_test_arr, y_prob, n_bins=ece_bins)
     ece_f = float(ece) if np.isfinite(ece) else float("nan")
+    tn, fp, fn, tp = (0, 0, 0, 0)
+    if len(y_test_arr):
+        cm = confusion_matrix(y_test_arr, y_pred, labels=[0, 1])
+        tn, fp, fn, tp = (int(x) for x in cm.ravel())
+    spec_den = tn + fp
+    npv_den = tn + fn
+    specificity = float(tn / spec_den) if spec_den else float("nan")
+    npv = float(tn / npv_den) if npv_den else float("nan")
     out = {
         "roc_auc": roc,
         "pr_auc": pr_auc,
+        "auprc": pr_auc,
         "brier": float(brier_score_loss(y_test, y_prob)),
         "ece": ece_f,
         "ece_bins": ece_bins,
         "accuracy": float(accuracy_score(y_test, y_pred)),
         "precision": float(precision_score(y_test, y_pred, zero_division=0)),
         "recall": float(recall_score(y_test, y_pred, zero_division=0)),
+        "sensitivity": float(recall_score(y_test, y_pred, zero_division=0)),
+        "specificity": specificity,
+        "npv": npv,
         "f1": float(f1_score(y_test, y_pred, zero_division=0)),
+        "confusion_matrix": {"tn": tn, "fp": fp, "fn": fn, "tp": tp},
+        "threshold": float(threshold),
         "report": classification_report(y_test, y_pred, zero_division=0),
         "n_holdout": int(len(y_test_arr)),
         "single_class_holdout": bool(single_class),
@@ -221,7 +236,16 @@ def print_metrics(
     print(f"Accuracy @ {threshold}: {m['accuracy']:.4f}")
     print(f"Precision @ {threshold}: {m['precision']:.4f}")
     print(f"Recall @ {threshold}:    {m['recall']:.4f}")
+    _spec = m.get("specificity", float("nan"))
+    if np.isfinite(_spec):
+        print(f"Specificity @ {threshold}: {_spec:.4f}")
     print(f"F1 @ {threshold}:        {m['f1']:.4f}")
+    cm = m.get("confusion_matrix") or {}
+    if cm:
+        print(
+            f"Confusion matrix @ {threshold}: "
+            f"tn={cm.get('tn')} fp={cm.get('fp')} fn={cm.get('fn')} tp={cm.get('tp')}"
+        )
     print("Classification report:")
     print(m["report"])
 

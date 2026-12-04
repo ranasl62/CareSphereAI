@@ -1,0 +1,62 @@
+# Versioned local benchmark config. CLI flags and EHR_* env vars override these values.
+# Artifacts: reports/benchmark/<run_id>/
+version: 1
+
+run:
+  seed: 42
+  name: null
+
+data:
+  # synthetic | real | public  (demo is treated as synthetic)
+  mode: synthetic
+  source_type: synthetic
+  path: data/raw/paper_synthetic_cohort.csv
+  fallback_path: data/demo/ehr_data.csv
+  format: longitudinal
+  label_col: label
+  public_dataset: uci_heart
+  # Optional cap for faster runs; null uses the full resolved cohort
+  max_patients: null
+
+models:
+  - logreg
+  - random_forest
+  - xgboost
+
+features:
+  windows_days: [7, 30, 180]
+  window_days: 180
+  horizon_days: null
+  index_strategy: last_event
+  index_time_col: null
+  feature_inclusive: true
+
+split:
+  by_patient: true
+  temporal: false
+  test_size: 0.2
+  val_size: 0.1
+
+training:
+  calibrate: false
+
+evaluation:
+  threshold: 0.5
+  ece_bins: 10
+  metrics:
+    - roc_auc
+    - pr_auc
+    - f1
+    - precision
+    - recall
+    - specificity
+    - brier
+    - ece
+
+bootstrap:
+  enabled: true
+  n_boot: 200
+
+fairness:
+  enabled: true
+  group_column: null
