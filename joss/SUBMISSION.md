@@ -17,7 +17,7 @@ Software: https://github.com/ranasl62/ehr-risk-framework
 | `CONTRIBUTING.md` (contribute / issues / support) | Ready |
 | `CODE_OF_CONDUCT.md` | Ready |
 | `CITATION.cff` + Zenodo version DOI | Ready |
-| `joss/paper.md` required sections | Ready |
+| `joss/paper.md` required sections (final Dec 2026 revision) | Ready |
 | `joss/paper.bib` cites resolve | Ready |
 | AI usage disclosure (tools + scope + human review) | Ready |
 | No new research-results paper framing | Ready |
