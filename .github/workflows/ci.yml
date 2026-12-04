@@ -75,7 +75,7 @@ jobs:
         env:
           EHR_API_BASE: http://127.0.0.1:8000
         run: |
-          PYTHONPATH=. pytest tests/test_e2e_features.py -m e2e -q --tb=short -p no:cov
+          PYTHONPATH=. pytest tests/test_e2e_features.py -m e2e -q --tb=short -p no:cov -o addopts=
       - name: Stop API
         if: always()
         run: pkill -f "uvicorn api.main:app" || true
