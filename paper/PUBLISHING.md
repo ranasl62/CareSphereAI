@@ -38,23 +38,26 @@ JOSS will later ask for a tagged release archive at acceptance; that may mint a 
 
 | Deliverable | Status |
 |-------------|--------|
-| Short JOSS manuscript [`joss/paper.md`](../joss/paper.md) refreshed for v1.1.1 + real-use workbench surfaces | **Done** |
-| Bibliography [`joss/paper.bib`](../joss/paper.bib) | **Done** (all cites resolve) |
-| Citeable PDF [`joss/paper.pdf`](../joss/paper.pdf) | **Done** (Pandoc) |
-| **Full tools manuscript PDF** [`full-manuscript.pdf`](full-manuscript.pdf) | **Done** — **~30 pages**, **45 references** (≥20 / ≥30 requirement) |
+| Short JOSS manuscript [`joss/paper.md`](../joss/paper.md) (required sections + AI disclosure + COI) | **Done** |
+| Bibliography [`joss/paper.bib`](../joss/paper.bib) | **Done** |
+| Citeable PDF [`joss/paper.pdf`](../joss/paper.pdf) (~4 pp) | **Done** |
+| `CODE_OF_CONDUCT.md` + community table in `CONTRIBUTING.md` | **Done** |
+| Submit pack [`joss/SUBMISSION.md`](../joss/SUBMISSION.md) | **Done** |
+| **Full tools manuscript PDF** [`full-manuscript.pdf`](full-manuscript.pdf) | **Done** — not for JOSS |
 | Scope honesty (no SaMD / no credentialed AUCs / no invented users) | **Done** |
-| arXiv upload of the short PDF | **Human next** |
-| JOSS portal submit | **Human after ~2026-09-29** (6-month public-history gate) |
-| Long BMC draft submit | **Do not** — deferred (keep full PDF for later) |
+| Six-month public history (first commits 2026-03-29) | **Met** (as of Dec 2026) |
+| arXiv upload of the short PDF | **Human next** (optional parallel) |
+| JOSS portal submit | **Human next** — [papers/new](https://joss.theoj.org/papers/new) |
+| Long BMC draft submit | **Do not** — deferred |
 
-See also [`joss/README.md`](../joss/README.md).
+See also [`joss/README.md`](../joss/README.md) and [`joss/SUBMISSION.md`](../joss/SUBMISSION.md).
 
 ## JOSS pre-review gates (human)
 
-1. **Six-month public history.** First commits are 2026-03-29. Do not submit to JOSS before **~29 September 2026** or expect a “not yet” desk reject on that gate.
-2. **Research use evidence.** Developer use (this software + synthetic verification + methods book) is the honest floor. Do not invent external adopters. Log real third-party use if it appears.
-3. **Open-source hygiene.** Tests/CI, MIT license, docs, CONTRIBUTING, changelog/releases — already in-repo; keep them current.
-4. Submit at [https://joss.theoj.org/papers/new](https://joss.theoj.org/papers/new) with path `joss/paper.md`.
+1. **Six-month public history.** First commits 2026-03-29 → gate cleared after ~2026-09-29. **Ready now.**
+2. **Research use evidence.** Developer use (synthetic verification + methods book) is the honest floor. Do not invent external adopters.
+3. **Open-source hygiene.** Tests/CI, MIT, docs, CONTRIBUTING, CoC, changelog/releases — in-repo.
+4. Submit at [https://joss.theoj.org/papers/new](https://joss.theoj.org/papers/new) · paper path `joss/paper.md` · follow [`joss/SUBMISSION.md`](../joss/SUBMISSION.md).
 
 ## arXiv (do not block on JOSS)
 

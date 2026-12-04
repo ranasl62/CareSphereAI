@@ -4,6 +4,15 @@ Thanks for helping improve this **research** EHR prediction framework.
 
 **Maintainer:** Md Rana Hossain · [support@larucare.com](mailto:support@larucare.com)
 
+## Community guidelines (JOSS checklist)
+
+| Need | How |
+|------|-----|
+| **Contribute** | Open a PR against `main` following the ground rules below; see “Good first issues”. |
+| **Report issues** | [GitHub Issues](https://github.com/ranasl62/ehr-risk-framework/issues) — bugs/features; include OS, Docker vs pip, and steps. **No PHI.** |
+| **Seek support** | Email [support@larucare.com](mailto:support@larucare.com) or [mdrana.hossain@miu.edu](mailto:mdrana.hossain@miu.edu); guide [`docs/HOW_IT_HELPS.md`](docs/HOW_IT_HELPS.md). |
+| **Conduct** | [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) |
+
 ## Feedback first
 
 Not ready to open a PR? Email either address or use GitHub Issues.  

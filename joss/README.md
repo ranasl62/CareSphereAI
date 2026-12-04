@@ -1,54 +1,39 @@
 # JOSS paper — EHR Risk Framework
 
-Short software paper for the [Journal of Open Source Software](https://joss.theoj.org/). APC is free. Software is the contribution.
+Diamond open access (**$0 APC**). Software is the contribution.
 
-- Manuscript: [`paper.md`](paper.md) (refreshed 2026-12-04 for v1.1.1 / real-use workbench surfaces)
-- Bibliography: [`paper.bib`](paper.bib) (all in-text cites resolve)
-- Preview PDF: [`paper.pdf`](paper.pdf) (Pandoc `--citeproc`; regenerate below)
-- Venue decision: [`../paper/PUBLISHING.md`](../paper/PUBLISHING.md)
+| File | Role |
+|------|------|
+| [`paper.md`](paper.md) | JOSS manuscript (required sections) |
+| [`paper.bib`](paper.bib) | Bibliography |
+| [`paper.pdf`](paper.pdf) | Preview PDF (Pandoc) |
+| [`SUBMISSION.md`](SUBMISSION.md) | **Submit checklist + form fields** |
+| [`../paper/PUBLISHING.md`](../paper/PUBLISHING.md) | Venue strategy |
 
-## Cite the archive (one DOI)
+## Cite the archive
 
-Use version DOI **10.5281/zenodo.21499392** (latest archived record).  
-Concept DOI **10.5281/zenodo.21448693** is the parent of all versions — note it, do not double-cite as a second product.
+Version DOI **10.5281/zenodo.21499392** · Concept DOI **10.5281/zenodo.21448693**
 
-## Scope
+## Submit now
 
-Research and education prototype. Not a medical device. No SaMD, no clinical AUCs, no invented users.
+1. Confirm checklist in [`SUBMISSION.md`](SUBMISSION.md).  
+2. Open https://joss.theoj.org/papers/new  
+3. Repository: `https://github.com/ranasl62/ehr-risk-framework` · paper path: `joss/paper.md`  
+4. Optional: arXiv the short [`paper.pdf`](paper.pdf) in parallel.
 
-**Length note:** This JOSS note is intentionally short. For the **≥20-page / ≥30-reference** tools manuscript, use [`../paper/full-manuscript.pdf`](../paper/full-manuscript.pdf) (source: `research-paper/`).
-
-## Completion status (in-repo)
-
-| Item | Status |
-|------|--------|
-| JOSS short manuscript (`paper.md`) | Done — submission-ready text |
-| Bibliography hygiene | Done |
-| Citeable PDF (`paper.pdf`) | Done (Pandoc); optional Inara rebuild |
-| Zenodo version DOI in text + bib | Done |
-| Honest research-only / non-goals language | Done |
-| arXiv upload of this short PDF | **Human** — do in parallel anytime |
-| JOSS portal submit | **Human** — wait until ≥6 months public history (~**2026-09-29**+) |
-| Long BMC-style draft (`research-paper/`) | Deferred — do **not** submit first |
+**Not for JOSS:** the long [`../paper/full-manuscript.pdf`](../paper/full-manuscript.pdf) (≥20 pages).
 
 ## Preview PDF
-
-From this directory:
 
 ```bash
 pandoc paper.md -o paper.pdf --citeproc --bibliography=paper.bib -V geometry:margin=1in
 ```
 
-Optional JOSS-shaped build with [Inara](https://github.com/openjournals/inara):
+## Repo hygiene for reviewers
 
-```bash
-docker run --rm -v "$PWD":/data openjournals/inara:latest
-```
-
-## Submit (human checklist)
-
-1. Wait until the GitHub repo has **>6 months** of public history (first commits 2026-03-29 → submit after **~29 September 2026**).
-2. (Recommended) Post [`paper.pdf`](paper.pdf) to arXiv (`cs.LG` or `cs.SE`) for a dated public cite; JOSS allows preprints.
-3. Open [JOSS new paper](https://joss.theoj.org/papers/new).
-4. Point the paper path at `joss/paper.md` on `https://github.com/ranasl62/ehr-risk-framework`.
-5. Do **not** submit the long `research-paper/manuscript.md` to BMC MIDM as the first shot.
+- License: `LICENSE` (MIT)  
+- Contribute / support / issues: `CONTRIBUTING.md`  
+- Conduct: `CODE_OF_CONDUCT.md`  
+- Install + examples: `README.md`  
+- Tests: `PYTHONPATH=. pytest tests/ -m "not e2e" -q`  
+- CI: GitHub Actions `ci.yml`  

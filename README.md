@@ -230,7 +230,7 @@ make evaluate
 ehr-ai predict --json '{"age": 55, "glucose": 130}'
 ```
 
-Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md). Authors: [`AUTHORS.md`](AUTHORS.md).
+Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md). Conduct: [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md). Authors: [`AUTHORS.md`](AUTHORS.md).
 
 ---
 
