@@ -55,4 +55,11 @@ Upload `joss/paper.pdf` to arXiv (`cs.LG` or `cs.SE`). Preprints are allowed by 
 ## Do not submit to JOSS
 
 - `paper/full-manuscript.pdf` (too long; wrong format)  
-- Clinical AUC / MIMIC performance claims  
+- Clinical AUC / MIMIC performance claims
+
+## Submitted
+
+- **Date:** 4 December 2026
+- **JOSS paper URL:** https://joss.theoj.org/papers/f53424451fd0959f2c5a5fde4fd6a996
+- **Version:** v1.2.0
+- **Status:** Submitted (review not started yet)
