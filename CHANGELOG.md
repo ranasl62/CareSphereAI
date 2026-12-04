@@ -4,15 +4,20 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
-### Research workbench
+### Benchmarking and real data
 
-- **Research wizard** (`/research`) — guided health → train → trust → leakage → external validation → export
-- **Paper curves** — ROC / PR / calibration points in `evaluation_report.json`; Analytics Chart.js plots; `GET /v1/reports/curves`; bootstrap AUC CIs + quality notes
-- **Analytics** — sex/prevalence charts; per-chart and bulk PNG export; print/PDF layout
-- **Predict** — export session JSON (features + score)
-- **Trust packaging** — per-run `trust_pack.json`; run-scoped leakage/SHAP/external-validate/ZIP/methods
-- Live e2e (`tests/test_e2e_features.py`) and optional Playwright smoke (`web/e2e`)
-- Docs/book/paper notes updated for the complete research loop
+- Config-driven local benchmark (`config/benchmark.yaml`, `ehr-ai benchmark` / `make benchmark`) with patient-level train/val/test splits, AUROC/AUPRC/F1/precision/recall/specificity/Brier/ECE, confusion matrices, optional bootstrap CIs and subgroup slices, JSON/CSV/plots under `reports/benchmark/`
+- Honest data modes: `synthetic` (bundled demo), `public` (UCI Heart / Pima, downloaded on demand), `real` (user CSV / MIMIC extract). Real mode never silently uses demo files
+- `ehr-ai ingest` / `scripts/ingest_real_csv.py` validate schema and write `data/processed/` (gitignored)
+- Hold-out metrics now include specificity, NPV, and a confusion matrix; tabular training median-imputes missing values
+
+## [1.1.1] — 2026-08-06
+
+### PhysioNet packaging
+
+- Version bump for PhysioNet software resubmission
+- `PHYSIONET.md` submission fields and lean deposit builder (`scripts/build_physionet_package.sh`)
+- Research workbench polish: wizard tours, SHAP safety, ROC/PR/calibration curves UX, analytics export, trust packs
 
 ## [1.0.0] — 2026-07-19
 

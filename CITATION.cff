@@ -14,8 +14,8 @@ authors:
 url: "https://ehr.larucare.com/"
 repository-code: "https://github.com/ranasl62/ehr-chronic-disease-risk-prediction"
 license: MIT
-version: "1.0.0"
-date-released: "2026-07-19"
+version: "1.1.1"
+date-released: "2026-08-06"
 abstract: >
   Open research software for leakage-aware longitudinal EHR-like binary risk
   prediction (chronic-disease and other horizon tasks). Provides index/horizon

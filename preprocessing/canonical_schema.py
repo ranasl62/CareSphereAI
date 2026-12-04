@@ -57,6 +57,25 @@ LONGITUDINAL_ALIASES: dict[str, tuple[str, ...]] = {
     "age": ("age", "age_years", "patient_age"),
     "label": ("label", "outcome", "target", "case_flag"),
     "chronic_disease": ("chronic_disease", "chf_flag", "diabetes_flag"),
+    "sex": ("sex", "gender", "patient_sex"),
+}
+
+TABULAR_ALIASES: dict[str, tuple[str, ...]] = {
+    "patient_id": LONGITUDINAL_ALIASES["patient_id"],
+    "age": LONGITUDINAL_ALIASES["age"],
+    "glucose": LONGITUDINAL_ALIASES["glucose"],
+    "blood_pressure": LONGITUDINAL_ALIASES["blood_pressure"],
+    "cholesterol": LONGITUDINAL_ALIASES["cholesterol"],
+    "chronic_disease": (
+        "chronic_disease",
+        "label",
+        "outcome",
+        "target",
+        "diabetes",
+        "heart_disease",
+        "num",
+    ),
+    "sex": LONGITUDINAL_ALIASES["sex"],
 }
 
 
@@ -65,6 +84,26 @@ def _norm_col(name: str) -> str:
     s = re.sub(r"\s+", "_", s)
     s = re.sub(r"[^a-z0-9_]", "", s)
     return s
+
+
+def rename_to_canonical(
+    df: pd.DataFrame,
+    *,
+    alias_map: dict[str, tuple[str, ...]],
+) -> pd.DataFrame:
+    """Rename columns using an alias map. First matching alias per canonical wins."""
+    inv: dict[str, str] = {}
+    for canonical, aliases in alias_map.items():
+        for a in aliases:
+            inv[_norm_col(a)] = canonical
+
+    out = df.copy()
+    rename: dict[str, str] = {}
+    for c in out.columns:
+        nc = _norm_col(str(c))
+        if nc in inv:
+            rename[c] = inv[nc]
+    return out.rename(columns=rename)
 
 
 def rename_to_canonical_longitudinal(
@@ -76,19 +115,15 @@ def rename_to_canonical_longitudinal(
     Rename columns to canonical names. First matching alias per canonical wins.
     Unmapped columns are left unchanged.
     """
-    am = alias_map or LONGITUDINAL_ALIASES
-    inv: dict[str, str] = {}
-    for canonical, aliases in am.items():
-        for a in aliases:
-            inv[_norm_col(a)] = canonical
+    return rename_to_canonical(df, alias_map=alias_map or LONGITUDINAL_ALIASES)
 
-    out = df.copy()
-    rename: dict[str, str] = {}
-    for c in out.columns:
-        nc = _norm_col(str(c))
-        if nc in inv:
-            rename[c] = inv[nc]
-    return out.rename(columns=rename, copy=False)
+
+def rename_to_canonical_tabular(
+    df: pd.DataFrame,
+    *,
+    alias_map: dict[str, tuple[str, ...]] | None = None,
+) -> pd.DataFrame:
+    return rename_to_canonical(df, alias_map=alias_map or TABULAR_ALIASES)
 
 
 def assert_longitudinal_minimum(df: pd.DataFrame, *, need_label: bool = True) -> None:
@@ -99,3 +134,10 @@ def assert_longitudinal_minimum(df: pd.DataFrame, *, need_label: bool = True) ->
         raise ValueError(f"Missing required columns: {missing}. Run rename_to_canonical_longitudinal first.")
     if need_label and "label" not in df.columns and "chronic_disease" not in df.columns:
         raise ValueError("Need outcome column: 'label' or 'chronic_disease'.")
+
+
+def assert_tabular_minimum(df: pd.DataFrame) -> None:
+    if "patient_id" not in df.columns:
+        raise ValueError("Missing required column: patient_id. Run rename_to_canonical_tabular first.")
+    if "chronic_disease" not in df.columns:
+        raise ValueError("Need outcome column: 'chronic_disease' (aliases: label, outcome, target).")

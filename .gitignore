@@ -21,6 +21,7 @@ data/uploads/*
 !data/uploads/.gitkeep
 reports/*.png
 reports/runs/
+reports/benchmark/
 reports/events.jsonl
 reports/clinical_audit.jsonl
 
@@ -54,6 +55,11 @@ docs/*paper_draft*
 docs/study_protocol*
 docs/study_protocol_*.md
 **/recommendation_letter*
+
+# PhysioNet / release stage (built artifacts)
+dist/physionet/
+ehr-risk-framework*.zip
+ehr-risk-framework*.tar.gz
 
 # Angular
 web/node_modules/

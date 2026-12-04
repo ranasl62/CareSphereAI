@@ -58,6 +58,26 @@ def create_time_window_features(
             row["vital_signs_mean"] = float(recent["vital_signs"].mean())
         if "icd_code" in recent.columns:
             row["icd_unique_count"] = float(recent["icd_code"].nunique())
+        handled = {
+            "patient_id",
+            "timestamp",
+            "index_time",
+            "icd_code",
+            "label",
+            "chronic_disease",
+            "glucose",
+            "blood_pressure",
+            "cholesterol",
+            "age",
+            "lab_value",
+            "vital_signs",
+        }
+        for col in recent.columns:
+            if col in handled:
+                continue
+            series = pd.to_numeric(recent[col], errors="coerce")
+            if series.notna().any():
+                row[f"{col}_mean"] = float(series.mean())
 
         features.append(row)
 

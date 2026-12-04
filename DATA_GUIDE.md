@@ -11,7 +11,45 @@
 | **MIMIC** | Credentialed local extract | PhysioNet |
 | **OMOP / FHIR** | Subset adapters → same CSV schema | Your warehouse |
 
-Tag datasets with `source_type`: `synthetic` | `demo` | `byo` | `mimic` | `omop` | `fhir`.
+Tag datasets with `source_type`: `synthetic` | `demo` | `byo` | `mimic` | `omop` | `fhir` | `uci_heart` | `pima_diabetes`.
+
+**Never mix modes.** `EHR_DATA_MODE=real` (or `ehr-ai benchmark --mode real`) refuses bundled demo/synthetic paths. If the file is missing, the command fails with ingest instructions — it does not silently train on `data/demo/`.
+
+## Production ingest
+
+```bash
+# Map aliases → canonical columns, validate, write gitignored processed CSV
+ehr-ai ingest --input your_extract.csv --out data/processed/cohort.csv --format longitudinal
+# tabular one-row-per-patient tables:
+ehr-ai ingest --input table.csv --out data/processed/table.csv --format tabular
+
+export EHR_DATA_MODE=real
+export EHR_DATA_PATH=data/processed/cohort.csv
+export EHR_DATA_FORMAT=longitudinal
+ehr-ai benchmark --mode real --data "$EHR_DATA_PATH"
+```
+
+Env vars are documented in [`.env.example`](.env.example). Benchmark config: [`config/benchmark.yaml`](config/benchmark.yaml).
+
+## Public datasets (no DUA)
+
+These are **open research tables**, not hospital EHR. Cached under `data/processed/public/` (gitignored):
+
+```bash
+ehr-ai benchmark --mode public --dataset uci_heart
+ehr-ai benchmark --mode public --dataset pima_diabetes
+```
+
+## MIMIC-IV (credentialed)
+
+This repo does not bundle MIMIC. After PhysioNet access, export a longitudinal CSV (`patient_id`/`subject_id`, `timestamp`/`charttime`, labs, `label`) and:
+
+```bash
+ehr-ai ingest --input data/processed/mimic_diabetes_cohort.csv --source-type mimic --out data/processed/mimic.csv
+ehr-ai benchmark --mode real --data data/processed/mimic.csv
+```
+
+See [`docs/mimic_extract_splits_runbook.md`](docs/mimic_extract_splits_runbook.md).
 
 ## Longitudinal contract (minimum)
 

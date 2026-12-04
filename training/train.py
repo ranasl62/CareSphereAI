@@ -58,6 +58,8 @@ def build_xy_tabular(df: pd.DataFrame):
     groups = merged["patient_id"].to_numpy()
     y = merged["chronic_disease"].astype(int)
     X = merged.drop(columns=["patient_id", "chronic_disease"])
+    X = X.fillna(X.median(numeric_only=True))
+    X = X.fillna(0.0)
     return X, y, list(X.columns), groups
 
 
