@@ -21,26 +21,87 @@
     <p class="muted">Model: {{ s.model_kind }} · calibrated={{ s.calibrated }} · {{ s.feature_columns.length }} features</p>
 
     <section class="cohort" aria-label="Cohort scoring">
-      <h2>Cohort / batch scoring</h2>
-      <p class="muted">Score a feature CSV or build features from longitudinal events (research only).</p>
-      <label>Feature CSV path
-        <input type="text" [(ngModel)]="batchPath" name="batchPath" />
-      </label>
-      <button type="button" class="btn" [disabled]="cohortBusy()" (click)="runBatchPredict()">Score feature CSV</button>
-      <label>Events CSV path
-        <input type="text" [(ngModel)]="eventsPath" name="eventsPath" />
-      </label>
-      <button type="button" class="btn primary" [disabled]="cohortBusy()" (click)="runFromEvents()">
-        Events → features → score
-      </button>
+      <header class="cohort-head">
+        <h2>Cohort scoring</h2>
+        <p class="muted">Score many patients at once (research only). Pick the input shape that matches your file.</p>
+      </header>
+
+      <div class="cohort-modes">
+        <div class="cohort-mode">
+          <div class="mode-copy">
+            <h3>Feature CSV</h3>
+            <p>Already has model feature columns (e.g. <code>w30d_glucose</code>). One row per patient.</p>
+          </div>
+          <div class="path-row">
+            <label class="path-field" for="batchPath">
+              <span class="path-label">Path under project</span>
+              <input
+                id="batchPath"
+                class="path-input"
+                type="text"
+                [(ngModel)]="batchPath"
+                name="batchPath"
+                spellcheck="false"
+                autocomplete="off"
+                placeholder="data/uploads/features.csv"
+              />
+            </label>
+            <button
+              type="button"
+              class="btn"
+              [disabled]="cohortBusy() || !batchPath.trim()"
+              (click)="runBatchPredict()"
+            >
+              Score feature CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="cohort-mode">
+          <div class="mode-copy">
+            <h3>Events CSV</h3>
+            <p>Longitudinal EHR-style rows (<code>patient_id</code>, <code>timestamp</code>, …). Builds windows, then scores.</p>
+          </div>
+          <div class="path-row">
+            <label class="path-field" for="eventsPath">
+              <span class="path-label">Path under project</span>
+              <input
+                id="eventsPath"
+                class="path-input"
+                type="text"
+                [(ngModel)]="eventsPath"
+                name="eventsPath"
+                spellcheck="false"
+                autocomplete="off"
+                placeholder="data/demo/ehr_data.csv"
+              />
+            </label>
+            <button
+              type="button"
+              class="btn primary"
+              [disabled]="cohortBusy() || !eventsPath.trim()"
+              (click)="runFromEvents()"
+            >
+              Events → features → score
+            </button>
+          </div>
+        </div>
+      </div>
+
+      @if (cohortBusy()) {
+        <p class="muted cohort-status">Scoring cohort…</p>
+      }
       @if (cohortResult(); as cr) {
-        <p class="ok">
-          n={{ cr['n_rows'] || cr['n_patients'] }}
-          @if (cr['scored_csv']) {
-            · wrote <code>{{ cr['scored_csv'] }}</code>
-          }
-        </p>
-        <pre class="mini">{{ cr['summary'] | json }}</pre>
+        <div class="cohort-result" role="status">
+          <p class="ok">
+            Scored
+            <strong>{{ cr['n_rows'] || cr['n_patients'] }}</strong>
+            @if (cr['scored_csv']) {
+              · wrote <code>{{ cr['scored_csv'] }}</code>
+            }
+          </p>
+          <pre class="mini">{{ cr['summary'] | json }}</pre>
+        </div>
       }
     </section>
 

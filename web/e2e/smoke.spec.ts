@@ -72,7 +72,7 @@ test.describe('Workbench smoke', () => {
     await page.goto(base + '/predict');
     await expect(page.getByRole('heading', { name: /Predict/i })).toBeVisible();
     // Cohort controls render when a model schema is available; otherwise CTA to train.
-    const cohort = page.getByRole('heading', { name: /Cohort \/ batch scoring/i });
+    const cohort = page.getByRole('heading', { name: /Cohort scoring/i });
     const trainCta = page.getByRole('link', { name: /Train a model first/i });
     await expect(cohort.or(trainCta).first()).toBeVisible({ timeout: 15000 });
     if (await cohort.isVisible()) {
