@@ -41,10 +41,11 @@ JOSS will later ask for a tagged release archive at acceptance; that may mint a 
 | Short JOSS manuscript [`joss/paper.md`](../joss/paper.md) refreshed for v1.1.1 + real-use workbench surfaces | **Done** |
 | Bibliography [`joss/paper.bib`](../joss/paper.bib) | **Done** (all cites resolve) |
 | Citeable PDF [`joss/paper.pdf`](../joss/paper.pdf) | **Done** (Pandoc) |
+| **Full tools manuscript PDF** [`full-manuscript.pdf`](full-manuscript.pdf) | **Done** — **~30 pages**, **45 references** (≥20 / ≥30 requirement) |
 | Scope honesty (no SaMD / no credentialed AUCs / no invented users) | **Done** |
 | arXiv upload of the short PDF | **Human next** |
 | JOSS portal submit | **Human after ~2026-09-29** (6-month public-history gate) |
-| Long BMC draft submit | **Do not** — deferred |
+| Long BMC draft submit | **Do not** — deferred (keep full PDF for later) |
 
 See also [`joss/README.md`](../joss/README.md).
 

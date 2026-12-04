@@ -16,6 +16,8 @@ Concept DOI **10.5281/zenodo.21448693** is the parent of all versions — note i
 
 Research and education prototype. Not a medical device. No SaMD, no clinical AUCs, no invented users.
 
+**Length note:** This JOSS note is intentionally short. For the **≥20-page / ≥30-reference** tools manuscript, use [`../paper/full-manuscript.pdf`](../paper/full-manuscript.pdf) (source: `research-paper/`).
+
 ## Completion status (in-repo)
 
 | Item | Status |
