@@ -377,12 +377,14 @@ def test_promote_run_trust_pack_string_sha(tmp_path, monkeypatch):
     from openhealth.runs import ensure_run, new_run_id, promote_run, write_run_meta
     from training.manifest import sha256_file
 
+    active = tmp_path / "active.pkl"
     reg = tmp_path / "registry"
     monkeypatch.setattr("openhealth.registry.REGISTRY_DIR", reg)
     monkeypatch.setattr("openhealth.registry.REGISTRY_INDEX", reg / "registry.json")
     monkeypatch.setattr("openhealth.registry.ACTIVE_BACKUP", reg / "active_backup")
-    monkeypatch.setattr("openhealth.registry.MODEL_PATH", tmp_path / "active.pkl")
-    monkeypatch.setattr("utils.config.MODEL_PATH", tmp_path / "active.pkl")
+    monkeypatch.setattr("openhealth.registry.MODEL_PATH", active)
+    monkeypatch.setattr("openhealth.runs.MODEL_PATH", active)
+    monkeypatch.setattr("utils.config.MODEL_PATH", active)
 
     rid = new_run_id()
     p = ensure_run(rid)
@@ -671,6 +673,16 @@ def test_api_routes_error_branches(client: TestClient, monkeypatch, tmp_path):
         "/v1/jobs/external-validate-multi",
         json={"sites": [{"site_id": "a", "path": "data/demo/ehr_data.csv"}]},
     ).status_code == 409
+
+
+def test_thresholds_bad_model_returns_404(client: TestClient, tmp_path, monkeypatch):
+    bad = tmp_path / "bad_model.pkl"
+    joblib.dump({"model": object(), "feature_columns": []}, bad)
+    monkeypatch.setattr("utils.config.MODEL_PATH", bad)
+    # Ensure no cached thresholds JSON short-circuits
+    monkeypatch.setattr("utils.config.REPORTS_DIR", tmp_path)
+    r = client.get("/v1/reports/thresholds")
+    assert r.status_code == 404
 
 
 def test_predict_batch_and_events_error_paths(client: TestClient, tmp_path, monkeypatch):

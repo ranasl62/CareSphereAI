@@ -358,11 +358,17 @@ def get_threshold_points(_: bool = AuthDep):
             pass
     if not Path(MODEL_PATH).is_file():
         raise HTTPException(status_code=404, detail="model.pkl missing — train first")
-    art = joblib.load(MODEL_PATH)
-    _, X_test, _, y_test, _, _ = split_train_test_from_artifact(art)
-    proba = art["model"].predict_proba(X_test)[:, 1]
-    y_true = y_test.to_numpy() if hasattr(y_test, "to_numpy") else np.asarray(y_test)
-    rows = threshold_operating_points(y_true, proba)
+    try:
+        art = joblib.load(MODEL_PATH)
+        _, X_test, _, y_test, _, _ = split_train_test_from_artifact(art)
+        proba = art["model"].predict_proba(X_test)[:, 1]
+        y_true = y_test.to_numpy() if hasattr(y_test, "to_numpy") else np.asarray(y_test)
+        rows = threshold_operating_points(y_true, proba)
+    except (FileNotFoundError, ValueError, KeyError, TypeError) as e:
+        raise HTTPException(
+            status_code=404,
+            detail=f"cannot compute thresholds from active model: {e}",
+        ) from e
     out = {
         "present": True,
         "threshold": 0.5,
