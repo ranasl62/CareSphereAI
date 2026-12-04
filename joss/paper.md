@@ -1,5 +1,5 @@
 ---
-title: 'EHR Risk Framework: A Leakage-Aware, Calibrated, and Explainable Open Framework for EHR-Based Risk Prediction'
+title: 'EHR Risk Framework: open software for leakage-aware tabular risk prediction'
 tags:
   - Python
   - electronic health records
@@ -25,58 +25,53 @@ bibliography: paper.bib
 
 # Summary
 
-EHR Risk Framework (v1.1.1; Python package `openhealth`, CLI `ehr-ai`) is open research software for **horizon-based binary risk models** on longitudinal, tabular electronic health record (EHR) extracts. At a defined index time, the task is whether an outcome occurs within a later window (for example chronic-disease or readmission-style horizons). Notebooks often answer that incorrectly: post-index events enter features, patients cross the train/test cut, and only ranking metrics are reported [@kaufman2012leakage; @davis2023label; @goldstein2017opportunities].
+EHR Risk Framework (v1.1.1) is research software for binary risk prediction on longitudinal tabular extracts from electronic health records (EHRs). The Python package is `openhealth`; the command-line interface is `ehr-ai`. Given an index time for each patient, the usual question is whether an outcome occurs within a later horizon (for example a chronic-disease or readmission window). In practice that question is easy to answer incorrectly: features may include events after the index, the same patient may appear in both training and test sets, and evaluation may stop at ranking metrics such as ROC-AUC [@kaufman2012leakage; @davis2023label; @goldstein2017opportunities].
 
-The software hardens a small contract. Features are truncated at index time; labels come only from the post-index horizon; splits are patient-disjoint; a leakage audit fails closed when post-index feature events appear. Training covers logistic regression, random forest, and XGBoost with optional isotonic calibration and routine Brier score and expected calibration error (ECE) [@niculescu2005predicting; @pedregosa2011scikit; @van2019calibration]. SHAP and exploratory fairness jobs write artifacts beside the metrics [@lundberg2017unified]. A FastAPI + Angular + Docker workbench supports teaching and early methods work, including cohort batch scoring, events-to-features scoring, drift checks, a filesystem registry with rollback, multi-site validation helpers, trust/resilience packs, and optional operator/viewer API keys.
+The software treats the prediction-time contract as part of the default pipeline. Features are built only from data available at or before the index. Labels are taken from the open interval after the index through the horizon. Train and test partitions are patient-disjoint when patient-level claims are intended. A leakage-audit job counts post-index feature events and fails the run when that count is nonzero. Supported learners include logistic regression, random forest, and XGBoost, with optional isotonic calibration and reporting of Brier score and expected calibration error (ECE) alongside discrimination metrics [@niculescu2005predicting; @pedregosa2011scikit; @van2019calibration]. Optional SHAP and fairness jobs write artifacts next to the metrics [@lundberg2017unified]. A FastAPI backend, Angular front end, and Docker Compose stack provide a small research workbench for import, training, audit, cohort scoring, drift checks, a filesystem model registry with rollback, and related trust and resilience reports.
 
-The software is a **research and education prototype**—not a medical device, not SaMD, and not for patient care. Public deposits contain no protected health information.
+The package is intended for research and teaching. It is not a medical device, not software as a medical device (SaMD), and not for patient care. Public deposits contain no protected health information.
 
-Code: [https://github.com/ranasl62/ehr-risk-framework](https://github.com/ranasl62/ehr-risk-framework) (MIT).  
-Docs: [https://ehr.larucare.com/](https://ehr.larucare.com/). Demo: [https://ehr-risk-framework.larucare.com/](https://ehr-risk-framework.larucare.com/).  
-Archive (cite **version** DOI): [@ehr_risk_framework2026]. Concept DOI: [10.5281/zenodo.21448693](https://doi.org/10.5281/zenodo.21448693).
+Repository: [https://github.com/ranasl62/ehr-risk-framework](https://github.com/ranasl62/ehr-risk-framework) (MIT).  
+Documentation: [https://ehr.larucare.com/](https://ehr.larucare.com/).  
+Demo: [https://ehr-risk-framework.larucare.com/](https://ehr-risk-framework.larucare.com/).  
+Cite the version DOI: [@ehr_risk_framework2026]. Concept DOI: [10.5281/zenodo.21448693](https://doi.org/10.5281/zenodo.21448693).
 
 # Statement of need
 
-Horizon-based EHR risk studies remain common, and so do bookkeeping failures that inflate metrics beyond what a prospective prediction-time contract can support [@goldstein2017opportunities; @kaufman2012leakage]. When the index is implicit, features can include later observations, labels can leak through process codes, and calibration is skipped even when probabilities will be thresholded [@davis2023label; @van2019calibration]. Explanation and fairness libraries exist but are often bolted on after an attractive ROC-AUC [@lundberg2017unified].
+Horizon-based risk models on EHR extracts remain common, and so do temporal bookkeeping errors that inflate reported performance relative to what a prospective prediction-time setup can support [@goldstein2017opportunities; @kaufman2012leakage]. When the index is left implicit, later observations can enter feature tables, process codes can leak into labels, and calibration can be omitted even when decisions will use predicted probabilities [@davis2023label; @van2019calibration]. Attribution and fairness tooling is often added after a high ROC-AUC rather than as part of a reproducible run [@lundberg2017unified].
 
-EHR Risk Framework targets three audiences: (1) graduate researchers who need a defensible CSV-first pipeline before a data-use agreement; (2) instructors who want students to *see* a leakage audit fail; (3) methods analysts who need task YAML, manifests, named runs, and a small research UI outside one private notebook. The need is not another model zoo but an **open fail-closed workbench**: index/horizon truncation by default, calibration as a first-class output, and trust jobs that leave files. Sequence and foundation-model toolkits still require a defined prediction time [@yang2023pyhealth; @wu2026pyhealth2]; this package addresses the narrower tabular multi-window case and documents that limit.
+The intended users are graduate researchers who need a CSV-first pipeline they can defend before a data-use agreement; instructors who want students to see an audit fail when post-index features are present; and methods analysts who prefer task YAML, training manifests, named runs, and a modest UI instead of a single private notebook. Broader toolkits for sequences and deep clinical models still require a defined prediction time [@yang2023pyhealth; @wu2026pyhealth2]. This package addresses the narrower case of tabular, multi-horizon tasks with index truncation, a fail-closed audit, and calibration reported by default, and it documents that scope explicitly.
 
 # State of the field
 
-**FIDDLE** builds reusable windowed features and reports ICU results [@tang2020fiddle]. **PyHealth** / **PyHealth 2.0** emphasize dataset loaders, deep models, and multimodal breadth [@yang2023pyhealth; @wu2026pyhealth2]. **OHDSI PatientLevelPrediction** is the OMOP-native observational prediction path [@reps2018plp]. Scikit-learn and SHAP supply the classical learners, isotonic calibration, and local attributions used here [@pedregosa2011scikit; @niculescu2005predicting; @lundberg2017unified].
+FIDDLE provides flexible windowed preprocessing for structured clinical data and has been used in ICU settings [@tang2020fiddle]. PyHealth and PyHealth 2.0 emphasize dataset loaders, deep models, and multimodal breadth [@yang2023pyhealth; @wu2026pyhealth2]. OHDSI PatientLevelPrediction is the standard path for observational prediction on an OMOP common data model [@reps2018plp]. Classical learning and explanation here rely on scikit-learn and SHAP [@pedregosa2011scikit; @niculescu2005predicting; @lundberg2017unified].
 
-This package is not a thin wrapper on those projects. FIDDLE is feature construction, not a training-time fail-closed audit plus Docker research loop. PyHealth 2.0 competes on breadth; it does not, by default, enforce index truncation and a post-index audit for CSV-first tabular horizon tasks. OHDSI PLP assumes an OMOP CDM study many teaching users do not have. EHR Risk Framework occupies the gap where a compact workbench should refuse to skip temporal integrity and calibration reporting—complementary to, not a replacement for, those tools.
+EHR Risk Framework was developed as a separate package because those projects solve related but different problems. FIDDLE focuses on feature construction rather than a training-time audit that fails closed when post-index feature events appear. PyHealth 2.0 is stronger on deep and multimodal workflows; it does not, by default, enforce index truncation and a post-index audit for CSV-first tabular horizon tasks. PatientLevelPrediction assumes an OMOP study setup that many teaching and early methods users do not have. The contribution of this work is a compact research workbench that keeps temporal integrity and calibration reporting in the default path. It is meant to complement those tools, not replace them.
 
 # Software design
 
-**Integrity defaults beat optional helper scripts.** Rows after index are dropped before aggregation. Labels are restricted to $(t_{\mathrm{index}}, t_{\mathrm{index}}+H]$. Patient IDs do not cross the train/test cut when a patient-level claim is intended. The leakage-audit job counts post-index feature events and fails the run when that count is nonzero—in the same API as training.
+The main design choice is to treat temporal integrity as a default rather than an optional checklist. Rows after the index are dropped before feature aggregation. Labels are restricted to $(t_{\mathrm{index}}, t_{\mathrm{index}}+H]$. Patient identifiers do not cross the train and test cut when a patient-level claim is intended. The leakage-audit job shares the same interface as training and stops the run when post-index feature events are found.
 
-Calibration is part of evaluation: after optional isotonic regression, Brier and ECE sit next to ROC-AUC and PR-AUC [@niculescu2005predicting; @van2019calibration]. SHAP and fairness jobs write artifacts; they do not certify causality or equity [@lundberg2017unified]. Task YAML, training manifests, named runs, trust packs, and a checksum-gated registry keep promotion inspectable. Docker Compose starts FastAPI and Angular so a lab can import a demo or bring-your-own CSV, train, audit, score a cohort, and inspect calibration without a private stack.
+Calibration is treated as part of evaluation. After optional isotonic regression, Brier score and ECE are reported with ROC-AUC and PR-AUC [@niculescu2005predicting; @van2019calibration]. SHAP and fairness jobs write files for inspection; they do not certify causal effects or equity outcomes [@lundberg2017unified]. Task definitions, training manifests, named runs, checksum-gated registry promotion, and Docker Compose packaging are there so a lab can repeat a run and inspect what was promoted. The workbench also supports cohort batch scoring and events-to-features scoring for early methods work.
 
-**Non-goals (intentional):** LSTM/Transformers/multimodal foundation models; full FHIR/OMOP servers (subset importers only); redistributing or scoring credentialed corpora such as MIMIC in this paper; clinical decision thresholds as CDS.
+Explicit non-goals include sequence and foundation-model architectures, full FHIR or OMOP servers (subset importers only), redistribution or scoring of credentialed corpora such as MIMIC in this paper, and clinical decision support thresholds.
 
 # Research impact statement
 
-This submission reports **software**, not clinical performance. Realized research use by the author includes: (1) regenerable synthetic verification of integrity, calibration, and artifact hashes used in the author’s methods work; (2) a public Zenodo archive and tagged GitHub releases used as the citable software artifact; (3) a methods book by the same author on EHR-based early detection and clinical risk prediction (ISBN 978-984-29284-1-3) that teaches leakage-aware modeling and calibration with this stack as the implementation vehicle. That book is teaching material, not evidence of independent laboratory adoption.
+This submission describes software, not clinical performance. Documented use so far is by the author: regenerable synthetic checks of integrity, calibration, and artifact hashes in methods work; a public Zenodo archive with tagged GitHub releases as the citable artifact; and a methods book by the same author on EHR-based early detection and clinical risk prediction (ISBN 978-984-29284-1-3) that uses this stack as the implementation vehicle for teaching leakage-aware modeling and calibration. The book is instructional material. It is not evidence of independent laboratory adoption.
 
-No third-party published analyses, named clinical users, or credentialed AUCs are claimed. Near-term significance is community-readiness: CI and tests, MIT license, Docker packaging, documentation, a live research demo, and an explicit research-only scope. A longer unpublished tools manuscript exists locally for a later venue; it is not co-submitted here and invents no clinical results.
+No third-party publications, named clinical deployments, or credentialed AUCs are claimed. Near-term significance rests on concrete readiness signals: automated tests and continuous integration, an MIT license, Docker packaging, documentation, a live research demo, and an explicit research-only scope. A longer unpublished tools manuscript exists for a later venue; it is not co-submitted here and does not introduce clinical results.
 
 # AI usage disclosure
 
-Generative AI assisted this submission as follows:
-
-- **Tools:** Cursor IDE agent (Composer family models, 2026) for drafting and copy-editing of this JOSS `paper.md` from existing repository documentation and a longer unpublished methods draft; occasional code/docs assistance elsewhere in the repository during maintenance.
-- **Scope:** prose drafting, restructuring, and wording polish for the paper; not invention of empirical metrics, users, or credentialed evaluations.
-- **Human review:** The author reviewed, edited, and validated all AI-assisted text and asserts responsibility for accuracy, originality, licensing, and ethics. Core design decisions—index/horizon truncation, fail-closed audit, calibration-first evaluation, and research-only scope—were made by the author.
-
-Conversational AI was not used to mediate author–editor or author–reviewer exchanges.
+Cursor (Composer-family models, 2026) was used to help draft and edit this `paper.md` from repository documentation and an unpublished methods draft, and occasionally to assist with routine code and documentation maintenance elsewhere in the repository. It was not used to invent metrics, users, or credentialed evaluations. The author reviewed and revised all AI-assisted text and remains responsible for the content. Design decisions such as index and horizon truncation, the fail-closed audit, calibration reporting, and the research-only scope were made by the author. Conversational AI was not used for correspondence with editors or reviewers.
 
 # Conflict of interest
 
-The author declares no competing financial interests. The author is the sole maintainer of the software and receives no publication APC funding for this submission (JOSS charges none). Support contact: support@larucare.com.
+The author declares no competing financial interests. The author is the sole maintainer of the software. JOSS does not charge an article processing charge. Support: support@larucare.com.
 
 # Acknowledgements
 
-No specific grant funded this work. The EHR Risk Framework is independent academic research software and is not intended for clinical deployment.
+No specific grant funded this work. EHR Risk Framework is independent academic research software and is not intended for clinical use.
 
 # References
